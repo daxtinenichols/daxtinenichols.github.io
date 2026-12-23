@@ -544,7 +544,8 @@
     }
     if (c.page && !location.pathname.endsWith(`/c/${id}.html`)) history.replaceState(history.state, "", churchURL(id, 8));
     if (c.name === "Catholic church" && c.city) c.name = `Catholic church in ${c.city}`;
-    document.title = `${c.name}${c.city ? `, ${c.city}` : ""}: Mass times and directions`;
+    else if (c.name === "Catholic church" && c.near) c.name = `Catholic church near ${c.near}`;
+    document.title = `${c.name}${c.city && !c.name.includes(c.city) ? `, ${c.city}` : ""}: Mass times and directions`;
     const ups = (await fetchUpdates([id]))[id] || [];
     render(el, c, ups);
     // map: center on the church and highlight it
