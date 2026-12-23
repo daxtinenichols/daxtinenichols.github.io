@@ -145,6 +145,25 @@
   }
   const rowMasses = (r) => r._m || (r._m = r.mass ? parseOsmTimes(r.mass).items : []);
 
+  // Seasons when parishes change their usual times: a short heads-up above the schedule.
+  function easterOf(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+      g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+      l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31);
+    return new Date(y, mo - 1, ((h + l - 7 * m + 114) % 31) + 1);
+  }
+  function seasonNote(now = new Date()) {
+    const y = now.getFullYear(), day = new Date(y, now.getMonth(), now.getDate()), at = (mo, d) => new Date(y, mo, d);
+    const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    const easter = easterOf(y), ash = plus(easter, -46), palm = plus(easter, -7);
+    const fmt = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    if (day >= at(11, 15) && day <= at(11, 26)) return "Christmas is coming. Most parishes add Masses on Christmas Eve and Christmas Day, and some change their usual times that week, so check the parish's own schedule before you go.";
+    if (day >= at(11, 27) || day <= at(0, 1)) return "January 1 is a holy day (Mary, the Mother of God), and holiday weeks often change the usual times. Check the parish's own schedule before you go.";
+    if (day >= plus(ash, -6) && day <= ash) return `Ash Wednesday is ${day.getTime() === ash.getTime() ? "today" : fmt(ash)}. Most parishes add Masses or services with ashes, so check the parish's own schedule for times.`;
+    if (day >= plus(palm, -6) && day <= easter) return "Holy Week and Easter have their own schedule (Holy Thursday, Good Friday and the Easter Vigil), and the usual times often change. Check the parish's own schedule before you go.";
+    return "";
+  }
+
   function nextOf(items, now = new Date()) {
     let best = null;
     for (const it of items) {
@@ -625,6 +644,7 @@
 
       <section class="block" aria-labelledby="h-mass">
         <h2 id="h-mass">Mass times</h2>
+        ${seasonNote() ? `<p class="season-note">${ICON.info}<span>${esc(seasonNote())}${c.web ? ` <a href="${esc(webURL(c.web))}" target="_blank" rel="noopener">Parish website</a>` : c.phone ? ` <a href="tel:${esc(c.phone.split(/[;,]/)[0].replace(/[^\d+]/g, ""))}">Call the parish</a>` : ""}</span></p>` : ""}
         ${masses.length ? `
           ${next ? `<p class="next-mass">Next Mass: ${esc(next)} <a class="cal" href="#" data-ics>Add to calendar</a></p>` : ""}
           ${scheduleTable(masses)}
