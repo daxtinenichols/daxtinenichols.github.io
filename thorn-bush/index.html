@@ -329,6 +329,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
   .up { top: 10px; left: 10px; }
   #labels text.subject { font-size: 16.5px; stroke-width: 6px; }
   #labels text.topic { font-size: 15px; }
+  #labels text.question { font-size: 13.5px; stroke-width: 4px; }
 }
 </style>
 <div class="app">
@@ -469,7 +470,7 @@ for (const n of NODES) {
   const t = el("text", { class: `${n.kind}${n.status === "stub" ? " stub" : ""}` }, labelsG);
   // a name can have a second, narrower shape (two lines) for when room is tight
   const one = wrapText(n.label, n.kind === "question" ? 24 : n.kind === "topic" ? 22 : 40), two = wrapText(n.label, n.kind === "question" ? 16 : 11);
-  n.variants = two.length > one.length && n.kind !== "question" ? [one, two] : [one];
+  n.variants = two.length > one.length ? [one, two] : [one];
   n.t = t; setLines(n, 0);
   g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n.id, true); } });
   g.addEventListener("pointerenter", () => hover(n, true)); g.addEventListener("pointerleave", () => hover(n, false));
@@ -534,7 +535,9 @@ function viewFor(n) {
   const padX = small ? 70 : 150, padY = small ? 60 : 80;
   let k = Math.min((w - padX * 2) / Math.max(60, x1 - x0), (h - padY * 2) / Math.max(60, y1 - y0));
   k = Math.min(n.kind === "subject" ? 1.15 : 1.75, Math.max(homeView().k * 1.4, k));
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  // leave room on the side the question names grow toward
+  if (n.kind !== "subject") { const qs = n.kind === "topic" ? n.children : [n]; const c = qs.reduce((a, q) => a + Math.cos((q.ang ?? -90) * Math.PI / 180), 0) / Math.max(1, qs.length); cx += Math.sign(c) * Math.min(1, Math.abs(c) * 2) * (small ? 60 : 110) / k; }
   return { x: w / 2 - cx * k, y: h / 2 - cy * k, k };
 }
 function zoomAt(f, px, py) {
@@ -610,9 +613,12 @@ function placeLabels() {
     const sides = (c < -.35 ? ["left", "upleft", "downleft", "up", "down", "right"] : c > .35 ? ["right", "upright", "downright", "up", "down", "left"] : ["up", "upleft", "upright", "left", "right", "down"]);
     let ok = null;
     // a subject's name may cover small twigs and blossoms if it must, but never another name
-    const tries = n.variants.map((_, i) => [i, true]).concat(n.kind === "subject" ? n.variants.map((_, i) => [i, false]) : []);
-    for (const [vi, strict] of tries) for (const side of sides) {
+    const tries = n.variants.map((_, i) => [i, true]).concat(n.variants.map((_, i) => [i, false]));
+    // a question's name may also slide up or down beside its leaf, so close leaves can stack their names
+    const shifts = n.kind === "question" ? [0, -20, 20, -40, 40, -60, 60] : [0];
+    for (const [vi, strict] of tries) for (const side of sides) for (const dy of shifts) {
       if (ok) break;
+      if (dy && (side === "up" || side === "down")) continue;
       wd = (widths.get(n) || [0])[vi]; ht = n.variants[vi].length * lh;
       let x0, y0;
       const gap = n.kind === "question" ? 0 : s;
@@ -624,9 +630,10 @@ function placeLabels() {
         const px = n.kind === "question" ? lx : sx, py = n.kind === "question" ? ly : sy, g2 = n.kind === "question" ? 0 : gap * .75;
         x0 = side.endsWith("left") ? px - g2 - wd : px + g2; y0 = side.startsWith("up") ? py - g2 - ht : py + g2;
       }
+      y0 += dy;
       const B = { x0: x0 - 3, x1: x0 + wd + 3, y0: y0 - 1, y1: y0 + ht + 1 };
       if (B.x0 < 4 || B.x1 > w - 4 || B.y0 < 4 || B.y1 > h - 4) continue;
-      if (placed.some(P => hit(B, P)) || marks.some(M => M.n !== n && (strict || M.n.kind === "subject") && hit(B, M))) continue;
+      if (placed.some(P => hit(B, P)) || marks.some(M => M.n !== n && (strict || M.n.kind !== "question") && hit(B, M))) continue;
       ok = { x0, y0, B, vi };
     }
     // the chosen name always shows, even if it has to overlap
