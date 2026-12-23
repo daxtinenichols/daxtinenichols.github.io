@@ -4,13 +4,13 @@ Free tools that help people find and grow in the Catholic faith. Every site is f
 
 ## The sites
 
-- **[Tree of Life](https://daxtinenichols.github.io/)**: Big questions about God, one at a time, with honest answers and sources you can check.
-- **[Your First Mass](https://daxtinenichols.github.io/first-mass/)**: A gentle walkthrough for anyone going to a Catholic Mass for the first time.
-- **[Parish Website Studio](https://daxtinenichols.github.io/parish-studio/)**: Help your parish get a free, warm website in an afternoon.
-- **[Church Finder](https://daxtinenichols.github.io/church-finder/)**: Find a Catholic church near you, with Mass times and directions.
-- **[Parish Scheduler](https://daxtinenichols.github.io/parish-scheduler/)**: A free volunteer schedule for your parish: swaps, sick days and replacements in a tap.
+- **[Tree of Life](https://treeoflifeproject.org/)**: Big questions about God, one at a time, with honest answers and sources you can check.
+- **[Your First Mass](https://treeoflifeproject.org/first-mass/)**: A gentle walkthrough for anyone going to a Catholic Mass for the first time.
+- **[Parish Website Studio](https://treeoflifeproject.org/parish-studio/)**: Help your parish get a free, warm website in an afternoon.
+- **[Church Finder](https://treeoflifeproject.org/church-finder/)**: Find a Catholic church near you, with Mass times and directions.
+- **[Parish Scheduler](https://treeoflifeproject.org/parish-scheduler/)**: A free volunteer schedule for your parish: swaps, sick days and replacements in a tap.
 
-Who makes them, what they store about you, and the credits: [About, privacy and credits](https://daxtinenichols.github.io/about/).
+Who makes them, what they store about you, and the credits: [About, privacy and credits](https://treeoflifeproject.org/about/).
 
 ## How this repository works
 
@@ -18,4 +18,4 @@ This is the public copy of the sites, published by GitHub Pages from `main`. The
 
 ## Credits
 
-Church data in the Church Finder comes from OpenStreetMap, (c) OpenStreetMap contributors, under the [Open Database License](https://www.openstreetmap.org/copyright), and its town names from [GeoNames](https://www.geonames.org/) (CC BY 4.0). Paintings and church photos come from [Wikimedia Commons](https://commons.wikimedia.org/). The full credits and copyright notices are on the [About page](https://daxtinenichols.github.io/about/#credits).
+Church data in the Church Finder comes from OpenStreetMap, (c) OpenStreetMap contributors, under the [Open Database License](https://www.openstreetmap.org/copyright), and its town names from [GeoNames](https://www.geonames.org/) (CC BY 4.0). Paintings and church photos come from [Wikimedia Commons](https://commons.wikimedia.org/). The full credits and copyright notices are on the [About page](https://treeoflifeproject.org/about/#credits).
