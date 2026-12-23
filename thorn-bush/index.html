@@ -443,8 +443,6 @@ function shapes(n, g) {
     el("circle", { class: "hit", r: 26 }, g);
     el("circle", { class: "halo", r: 30 }, g);
     // a small cluster: one big berry with two smaller ones behind it
-    el("circle", { class: "berry2", cx: -11, cy: 7, r: 8.5 }, g);
-    el("circle", { class: "berry2", cx: 10, cy: 8, r: 7.5 }, g);
     el("circle", { class: "berry", r: 15 }, g);
     el("ellipse", { class: "shine", cx: -5, cy: -6, rx: 4.6, ry: 3, transform: "rotate(-35 -5 -6)" }, g);
   } else if (n.kind === "topic") {
@@ -556,7 +554,7 @@ function scaleNodes() {
    into a topic and its questions are. Names never overlap: one that would is left out. */
 const LH = { subject: 24, topic: 20, question: 18 };
 function wanted() {
-  const k = view.k, hk = homeView().k, out = new Set(focus ? [subjectOf(focus)] : SUBJECTS);
+  const k = view.k, hk = homeView().k, out = new Set(SUBJECTS);
   const fs = focus && subjectOf(focus), ft = focus && (focus.kind === "topic" ? focus : focus.kind === "question" ? byId[focus.parent] : null);
   if (fs) fs.children.forEach(c => out.add(c));
   if (ft) { out.add(ft); ft.children.forEach(c => out.add(c)); }
@@ -667,13 +665,8 @@ addEventListener("resize", () => { widths = null; animateTo(viewFor(focus), 1); 
 function setFocus(n) {
   focus = n;
   const fs = n && subjectOf(n), ft = n && (n.kind === "topic" ? n : n.kind === "question" ? byId[n.parent] : null);
-  for (const [sid, g] of Object.entries(decoG)) g.classList.toggle("dim", !!fs && sid !== fs.id);
-  for (const x of NODES) {
-    x.g.classList.toggle("dim", !!fs && x.subject !== fs.id);
-    // inside an open topic, the subject's other topics step back a little
-    x.g.classList.toggle("soft", !!ft && x.subject === fs.id && x.kind === "question" && x.parent !== ft.id && byId[x.parent].kind === "topic");
-    x.g.classList.toggle("focus", x === n || x === fs || x === ft);
-  }
+  // the rest of the bush stays in full view; only the open branch's marks get a soft halo
+  for (const x of NODES) x.g.classList.toggle("focus", x === n || x === fs || x === ft);
   const up = document.getElementById("up"), parent = n && (n.kind === "question" ? (byId[n.parent].kind === "topic" ? subjectOf(n) : null) : n.parent ? byId[n.parent] : null);
   up.hidden = !n;
   up.textContent = !n ? "" : parent ? `Back to ${parent.label}` : "Back to the whole bush";
