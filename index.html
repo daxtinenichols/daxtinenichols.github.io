@@ -1032,7 +1032,9 @@ button[disabled] { opacity: .6; cursor: progress; }
   /* ---------- helpers ---------- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const remember = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) { return ""; } };
-  const nodeId = () => decodeURIComponent(location.hash.slice(1));
+  // a site can set window.TOL_COMMUNITY = { prefix, name } so its entries are stored apart from the tree's
+  const SITE = window.TOL_COMMUNITY || {};
+  const nodeId = () => (SITE.prefix || "") + decodeURIComponent(location.hash.slice(1));
   const question = () => reader.querySelector(".entry h2")?.textContent.trim() || "";
   function when(iso) {
     const d = new Date(iso), mins = Math.round((Date.now() - d) / 60000);
@@ -1075,7 +1077,8 @@ button[disabled] { opacity: .6; cursor: progress; }
     const suggest = entry.querySelector("#suggest");
     if (FEEDBACK && suggest) {
       const p = suggest.querySelector("p");
-      if (p) p.textContent = "Tell us the objection we haven't answered, a better source, or a mistake. It goes privately to the people who write this site, and we read every one.";
+      if (p && suggest.dataset.live) p.textContent = suggest.dataset.live + " It goes privately to the people who write this site, and we read every one.";
+      else if (p) p.textContent = "Tell us the objection we haven't answered, a better source, or a mistake. It goes privately to the people who write this site, and we read every one.";
       const ta = suggest.querySelector("textarea");
       ta?.setAttribute("maxlength", "3000");
       ta?.insertAdjacentHTML("afterend", `
@@ -1178,8 +1181,8 @@ button[disabled] { opacity: .6; cursor: progress; }
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           access_key: CFG.web3formsKey,
-          subject: `Tree of Life feedback: ${q}`.slice(0, 150),
-          from_name: "Tree of Life",
+          subject: `${SITE.name || "Tree of Life"} feedback: ${q}`.slice(0, 150),
+          from_name: SITE.name || "Tree of Life",
           message: text,
           question: q,
           question_id: id,
@@ -1351,7 +1354,9 @@ html.tol-search-on, html.tol-search-on body { overflow: hidden; }
   if (typeof NODES === "undefined" || typeof select !== "function") return;
   const top = document.querySelector(".top"), brand = top?.querySelector(".brand");
   if (!top || !brand) return;
-  const COUNT = NODES.filter(n => n.status !== "stub").length;
+  // a site can set window.TOL_SEARCH = { count, topics, kinds, fruit, place } to fit its own content
+  const SITE = window.TOL_SEARCH || {};
+  const COUNT = SITE.count ?? NODES.filter(n => n.status !== "stub").length;
 
   /* ---------- text ---------- */
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -1519,10 +1524,10 @@ html.tol-search-on, html.tol-search-on body { overflow: hidden; }
   }
   const FRUIT = `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="url(#fruit-grad)" stroke="#a97b25"/></svg>`;
   const LEAF = `<svg viewBox="0 0 16 16"><path d="M1 8C4 3 11 3 15 8 11 13 4 13 1 8z" fill="#6f9a6c"/></svg>`;
-  const KIND = { question: "Main question", reason: "Reason", objection: "Objection" };
+  const KIND = SITE.kinds || { question: "Main question", reason: "Reason", objection: "Objection" };
   const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>`;
   const hitHTML = (d, i, words) => `<li class="tol-hit" role="option" id="tol-opt-${i}" data-id="${esc(d.n.id)}" aria-selected="false">
-      <span class="ic" aria-hidden="true">${d.n.kind === "question" ? FRUIT : LEAF}</span>
+      <span class="ic" aria-hidden="true">${d.n.kind === (SITE.fruit || "question") ? (SITE.fruitIcon || FRUIT) : LEAF}</span>
       <span class="tx"><span class="lb">${words ? mark(d.text.label, words) : esc(d.text.label)}</span><span class="sn">${words ? snippet(d, words) : esc(d.text.question !== d.text.label ? d.text.question : d.text.summary)}</span><span class="tol-sr">, ${KIND[d.n.kind] || ""}</span></span>
     </li>`;
 
@@ -1556,7 +1561,7 @@ html.tol-search-on, html.tol-search-on body { overflow: hidden; }
   const input = panel.querySelector("#tol-q"), list = panel.querySelector("#tol-list"), status = panel.querySelector("#tol-status");
   const chips = panel.querySelector("#tol-chips"), none = panel.querySelector("#tol-none"), more = panel.querySelector("#tol-more");
   const canAsk = () => !!document.querySelector("#suggest textarea");
-  const TOPICS = ["suffering", "science", "Jesus", "the Bible", "Mary", "death", "miracles", "the Pope", "the Eucharist", "hell"];
+  const TOPICS = SITE.topics || ["suffering", "science", "Jesus", "the Bible", "Mary", "death", "miracles", "the Pope", "the Eucharist", "hell"];
 
   let active = -1, opener = null, timer;
   function setActive(i) {
@@ -1585,7 +1590,7 @@ html.tol-search-on, html.tol-search-on body { overflow: hidden; }
     if (!hits.length) {
       status.textContent = "";
       none.innerHTML = `<p>Nothing here answers “${esc(q)}” yet.</p>` + (canAsk()
-        ? `<p class="tol-none-sub">Send it to us and we'll consider adding it to the tree.</p><button type="button" class="tol-ask">Send us this question</button>`
+        ? `<p class="tol-none-sub">Send it to us and we'll consider adding it to ${SITE.place || "the tree"}.</p><button type="button" class="tol-ask">Send us this question</button>`
         : "");
       none.hidden = false;
       setActive(-1);
