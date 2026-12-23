@@ -157,7 +157,8 @@
     const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
     const easter = easterOf(y), ash = plus(easter, -46), palm = plus(easter, -7);
     const fmt = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-    if (day >= at(11, 15) && day <= at(11, 26)) return "Christmas is coming. Most parishes add Masses on Christmas Eve and Christmas Day, and some change their usual times that week, so check the parish's own schedule before you go.";
+    if (day >= at(11, 24) && day <= at(11, 26)) return "Merry Christmas! Masses on Christmas Eve and Christmas Day usually follow a special schedule, and some parishes change their usual times this week, so check the parish's own schedule before you go.";
+    if (day >= at(11, 15) && day <= at(11, 23)) return "Christmas is coming. Most parishes add Masses on Christmas Eve and Christmas Day, and some change their usual times that week, so check the parish's own schedule before you go.";
     if (day >= at(11, 27) || day <= at(0, 1)) return "January 1 is a holy day (Mary, the Mother of God), and holiday weeks often change the usual times. Check the parish's own schedule before you go.";
     if (day >= plus(ash, -6) && day <= ash) return `Ash Wednesday is ${day.getTime() === ash.getTime() ? "today" : fmt(ash)}. Most parishes add Masses or services with ashes, so check the parish's own schedule for times.`;
     if (day >= plus(palm, -6) && day <= easter) return "Holy Week and Easter have their own schedule (Holy Thursday, Good Friday and the Easter Vigil), and the usual times often change. Check the parish's own schedule before you go.";
