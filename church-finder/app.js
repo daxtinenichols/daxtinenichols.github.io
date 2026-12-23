@@ -645,7 +645,7 @@
 
       <section class="block" aria-labelledby="h-mass">
         <h2 id="h-mass">Mass times</h2>
-        ${seasonNote() ? `<p class="season-note">${ICON.info}<span>${esc(seasonNote())}${c.web ? ` <a href="${esc(webURL(c.web))}" target="_blank" rel="noopener">Parish website</a>` : c.phone ? ` <a href="tel:${esc(c.phone.split(/[;,]/)[0].replace(/[^\d+]/g, ""))}">Call the parish</a>` : ""}</span></p>` : ""}
+        ${masses.length && seasonNote() ? `<p class="season-note">${ICON.info}<span>${esc(seasonNote())}${c.web ? ` <a href="${esc(webURL(c.web))}" target="_blank" rel="noopener">Parish website</a>` : c.phone ? ` <a href="tel:${esc(c.phone.split(/[;,]/)[0].replace(/[^\d+]/g, ""))}">Call the parish</a>` : ""}</span></p>` : ""}
         ${masses.length ? `
           ${next ? `<p class="next-mass">Next Mass: ${esc(next)} <a class="cal" href="#" data-ics>Add to calendar</a></p>` : ""}
           ${scheduleTable(masses)}
