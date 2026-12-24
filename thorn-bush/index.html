@@ -661,7 +661,7 @@ function placeLabels() {
     const lx = n.kind === "question" ? sx + c * s : sx, ly = n.kind === "question" ? sy + si * s : sy;
     // try the natural side first, then the others
     const ringSides = n.kind === "subject" && n.ring && Math.abs(n.x - GEO.base[0]) < 560
-      ? (n.ring === "out" ? ["up", c < 0 ? "upleft" : "upright", c < 0 ? "upright" : "upleft"] : ["down", c < 0 ? "downleft" : "downright", c < 0 ? "left" : "right"]) : null;
+      ? (n.ring === "out" ? ["up", c < 0 ? "upleft" : "upright", c < 0 ? "upright" : "upleft"] : ["down", c < 0 ? "downleft" : "downright", ...(smallScreen() ? [c < 0 ? "downright" : "downleft"] : []), c < 0 ? "left" : "right"]) : null;
     const sides = ringSides ? [...ringSides, ...["left", "right", "up", "down", "upleft", "upright", "downleft", "downright"].filter(x => !ringSides.includes(x))] : (c < -.35 ? ["left", "upleft", "downleft", "up", "down", "right"] : c > .35 ? ["right", "upright", "downright", "up", "down", "left"] : ["up", "upleft", "upright", "left", "right", "down"]);
     let ok = null;
     // a question's name may slide a little up or down beside its leaf, so close leaves can stack their names;
@@ -669,8 +669,9 @@ function placeLabels() {
     // so names stay put while the bush moves
     const shifts = n.kind === "question" ? [0, -12, 12, -24, 24, -38, 38, -52, 52] : n.kind === "topic" || (smallScreen() && n.kind !== "subject") ? [0, -16, 16, -30, 30, -44, 44] : n.kind === "subject" && smallScreen() ? [0, -10, 10, -20, 20, -30, 30, -40, 40] : [0];
     const cands = [];
+    const slide = n.kind === "subject" && smallScreen(); // on phones a subject name above or below its berry may slide sideways
     n.variants.forEach((_, vi) => [true, false].forEach(strict => sides.forEach((side, si2) => shifts.forEach(dy => {
-      if (dy && (side === "up" || side === "down")) return;
+      if (dy && (side === "up" || side === "down") && (!slide || Math.abs(dy) > 20)) return;
       const key = vi + side + dy;
       const cost = (n.place && n.place.key === key ? -100 : 0) + Math.abs(dy) * 1.2 + si2 * 14 + vi * (n.kind === "question" ? 18 : n.kind === "subject" ? (smallScreen() ? 2 : 30) : 90) + (strict ? 0 : 60);
       cands.push({ vi, strict, side, dy, key, cost });
@@ -688,7 +689,7 @@ function placeLabels() {
         const px = n.kind === "question" ? lx : sx, py = n.kind === "question" ? ly : sy, g2 = n.kind === "question" ? 0 : gap * .75;
         x0 = side.endsWith("left") ? px - g2 - wd : px + g2; y0 = side.startsWith("up") ? py - g2 - ht : py + g2;
       }
-      y0 += dy;
+      if ((side === "up" || side === "down") && slide) x0 += dy; else y0 += dy;
       // a name above or below its mark may slide sideways to stay on screen, as long as it still sits over the mark
       if ((side === "up" || side === "down") && n.kind !== "question") { const px = sx; const m = n.kind === "subject" ? 17 : 7; if (px < m || px > w - m) {} else if (x0 < m && px - m < wd - 8) x0 = m; else if (x0 + wd > w - m && w - m - px < wd - 8) x0 = w - m - wd; }
       const B = { x0: x0 - 3, x1: x0 + wd + 3, y0: y0 - 1, y1: y0 + ht + 1 };
