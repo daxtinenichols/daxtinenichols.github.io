@@ -3,3 +3,4 @@ Allow: /
 Disallow: /README.md
 Sitemap: https://treeoflifeproject.org/sitemap.xml
 Sitemap: https://treeoflifeproject.org/church-finder/sitemap.xml
+Sitemap: https://treeoflifeproject.org/thorn-bush/sitemap.xml
