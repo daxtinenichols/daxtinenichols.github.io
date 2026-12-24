@@ -334,22 +334,29 @@
   }));
   // The map code (Leaflet + MapLibre, ~900 KB) loads only when a map is first needed, and quietly in the
   // background once the front page has settled, so the first screen stays light.
+  // The map runs on MapLibre alone (GPU-drawn, smooth pan and pinch-zoom). Browsers without WebGL get
+  // Leaflet with plain OpenStreetMap tiles instead.
   const LIBS = {
-    css: ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css"],
+    leafletCss: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css",
     leaflet: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
-    gl: ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js", "https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"],
+    glCss: "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css",
+    gl: "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js",
   };
   const addScript = (src) => new Promise((ok, bad) => { const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = bad; document.head.append(el); });
-  let libs;
+  const addCss = (href) => document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="${href}">`);
+  let libs, useGL = false;
   function loadMapLibs() {
     if (libs) return libs;
-    for (const href of LIBS.css) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="${href}">`);
     const gl = (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } })();
-    const leaflet = addScript(LIBS.leaflet);
-    const glReady = gl ? addScript(LIBS.gl[0]).then(() => leaflet).then(() => addScript(LIBS.gl[1])).catch(() => {}) : Promise.resolve();
-    if (gl) getStyle().catch(() => {});
-    return (libs = Promise.all([leaflet, glReady]));
+    const leaflet = () => { addCss(LIBS.leafletCss); return addScript(LIBS.leaflet); };
+    if (!gl) return (libs = leaflet());
+    addCss(LIBS.glCss);
+    getStyle().catch(() => {});
+    return (libs = addScript(LIBS.gl).then(() => { useGL = !!window.maplibregl; if (!useGL) return leaflet(); }, leaflet));
   }
+  // Base map style for MapLibre: the warm OpenFreeMap style, or OpenStreetMap's raster tiles if that fails.
+  const RASTER_STYLE = { version: 8, sources: { osm: { type: "raster", tiles: [TILES], tileSize: 256, maxzoom: 19, attribution: OSM_ATTR } }, layers: [{ id: "osm", type: "raster", source: "osm" }] };
+  const glStyle = () => getStyle().then((st) => structuredClone(st), () => RASTER_STYLE);
 
   function baseLayer(m) {
     const gl = !!(window.maplibregl && L.maplibreGL);
@@ -377,6 +384,7 @@
   }
   // Show exactly these rows, reusing markers already on the map when the style hasn't changed.
   function drawMarkers(rows, mode, onClick, selectedId) {
+    if (useGL) return glDraw(rows, mode, onClick, selectedId);
     const want = new Map(rows.map((r) => [r.id, r]));
     for (const [id, m] of markers) {
       if (!want.has(id) || m._mode !== mode || (id === selectedId) !== !!m._sel) { layer.removeLayer(m); markers.delete(id); }
@@ -391,6 +399,7 @@
     }
   }
   function lightUp(id, on) {
+    if (useGL) return glLightUp(id, on);
     const m = markers.get(id);
     if (!m) return;
     if (m.setRadius) { m.setRadius(on ? m._base + 3 : m._base); if (on) m.bringToFront(); }
@@ -404,10 +413,127 @@
       html: '<svg viewBox="0 0 26 26"><path class="body" d="M13 25s-9-7.4-9-14a9 9 0 0 1 18 0c0 6.6-9 14-9 14z"/><path class="cross" d="M13 6.2v8.6M9.6 9.4h6.8"/></svg>',
     });
   }
+  /* MapLibre version. Zoom numbers stay in Leaflet's scale (MapLibre's + 1) so links with ?at=lat,lon,zoom,
+     and every zoom rule below, mean the same as before. */
+  const glPx = () => Math.min(window.devicePixelRatio || 1, 2); // 3x phone screens draw at 2x: under half the pixels
+  function glBounds(b) {
+    return {
+      getSouth: () => b.s, getNorth: () => b.n, getWest: () => b.w, getEast: () => b.e,
+      pad(f) { const dy = (b.n - b.s) * f, dx = (b.e - b.w) * f; return glBounds({ s: b.s - dy, n: b.n + dy, w: b.w - dx, e: b.e + dx }); },
+      contains([lat, lon]) { return lat >= b.s && lat <= b.n && lon >= b.w && lon <= b.e; },
+    };
+  }
+  const gl = { rows: new Map(), fid: new Map(), pins: new Map(), onClick: null, hot: null, tip: null };
+  async function initGLMap() {
+    const style = await glStyle();
+    const m = new maplibregl.Map({
+      container: "map", style, center: [0, 20], zoom: 1, minZoom: 2, maxZoom: 18, pixelRatio: glPx(),
+      attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, refreshExpiredTiles: false,
+    });
+    m.touchZoomRotate.disableRotation();
+    m.keyboard.disableRotation();
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    m.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+    const ready = new Promise((ok) => m.once("load", ok));
+    map = {
+      gl: m, _loaded: false,
+      getCenter() { const c = m.getCenter().wrap(); return { lat: c.lat, lng: c.lng }; },
+      getZoom() { return Math.round((m.getZoom() + 1) * 100) / 100; },
+      getBounds() { const b = m.getBounds(); return glBounds({ s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() }); },
+      setView([lat, lon], z) { m.jumpTo({ center: [lon, lat], zoom: z - 1 }); this._loaded = true; return this; },
+      invalidateSize() { m.resize(); },
+      on(ev, fn) { m.on(ev, fn); },
+    };
+    await ready;
+    const card = cssVar("--card") || "#fffdf8";
+    m.addSource("churches", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    const r = ["get", "r"];
+    m.addLayer({ id: "church-dots", type: "circle", source: "churches", paint: {
+      "circle-radius": ["case", ["boolean", ["feature-state", "hot"], false], ["+", r, 3], r],
+      "circle-color": ["case", ["get", "t"], cssVar("--sage") || "#5b7a5e", cssVar("--rose") || "#b0563f"],
+      "circle-stroke-color": card, "circle-stroke-width": 2,
+    } });
+    // a wider, invisible ring so small dots are easy to tap
+    m.addLayer({ id: "church-hit", type: "circle", source: "churches", paint: { "circle-radius": ["+", r, 7], "circle-opacity": 0 } });
+    m.on("click", "church-hit", (e) => { const row = gl.rows.get(e.features[0].properties.id); if (row && gl.onClick) gl.onClick(row); });
+    const hover = matchMedia("(hover: hover)").matches;
+    m.on("mouseenter", "church-hit", (e) => {
+      m.getCanvas().style.cursor = "pointer";
+      const row = gl.rows.get(e.features[0].properties.id);
+      if (hover && row) {
+        gl.tip = gl.tip || new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "dot-tip" });
+        gl.tip.setLngLat([row.lon, row.lat]).setText(row.name).addTo(m);
+      }
+    });
+    m.on("mouseleave", "church-hit", () => { m.getCanvas().style.cursor = ""; gl.tip?.remove(); });
+  }
+  function glPinEl(r, cls) {
+    const el = document.createElement("div");
+    el.className = `pin${r.flags & 1 ? " has-times" : ""}${cls}`;
+    el.innerHTML = '<svg viewBox="0 0 26 26"><path class="body" d="M13 25s-9-7.4-9-14a9 9 0 0 1 18 0c0 6.6-9 14-9 14z"/><path class="cross" d="M13 6.2v8.6M9.6 9.4h6.8"/></svg>';
+    return el;
+  }
+  function glDraw(rows, mode, onClick, selectedId) {
+    const m = map.gl;
+    gl.onClick = onClick;
+    gl.rows = new Map(rows.map((r) => [r.id, r]));
+    const pinIds = new Set(mode === "pin" ? rows.map((r) => r.id) : rows.filter((r) => r.id === selectedId).map((r) => r.id));
+    for (const [id, mk] of gl.pins) {
+      if (!pinIds.has(id) || mk._sel !== (id === selectedId)) { mk.remove(); gl.pins.delete(id); }
+    }
+    for (const r of rows) {
+      if (!pinIds.has(r.id) || gl.pins.has(r.id)) continue;
+      const sel = r.id === selectedId;
+      const el = glPinEl(r, sel ? " sel" : "");
+      el.title = r.name;
+      el.addEventListener("click", (e) => { e.stopPropagation(); onClick(r); });
+      const mk = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, 2] }).setLngLat([r.lon, r.lat]).addTo(m);
+      if (sel) el.style.zIndex = "2";
+      mk._sel = sel;
+      gl.pins.set(r.id, mk);
+    }
+    const base = mode === "small" ? 5 : 7;
+    gl.fid = new Map();
+    const features = [];
+    rows.forEach((r) => {
+      if (pinIds.has(r.id)) return;
+      const id = features.length + 1;
+      gl.fid.set(r.id, id);
+      features.push({ type: "Feature", id, geometry: { type: "Point", coordinates: [r.lon, r.lat] }, properties: { id: r.id, r: base, t: !!(r.flags & 1) } });
+    });
+    gl.hot = null;
+    m.getSource("churches")?.setData({ type: "FeatureCollection", features });
+  }
+  function glLightUp(id, on) {
+    const pin = gl.pins.get(id);
+    if (pin) return pin.getElement().classList.toggle("hot", on);
+    const fid = gl.fid.get(id);
+    if (fid) map.gl.setFeatureState({ source: "churches", id: fid }, { hot: on });
+  }
+  let glMe;
+  function glSetMe(lat, lon) {
+    glMe?.remove();
+    const el = document.createElement("div");
+    el.className = "me-dot";
+    glMe = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map.gl);
+  }
+  async function glMini(mm, c) {
+    miniMap?.remove();
+    const style = await glStyle();
+    miniMap = new maplibregl.Map({ container: mm, style, center: [c.lon, c.lat], zoom: 15, interactive: false, pixelRatio: glPx(), attributionControl: false });
+    miniMap.addControl(new maplibregl.AttributionControl({ compact: true }));
+    new maplibregl.Marker({ element: glPinEl({ flags: c.mass ? 1 : 0 }, " sel"), anchor: "bottom", offset: [0, 2] }).setLngLat([c.lon, c.lat]).addTo(miniMap);
+  }
+
   async function initMap() {
+    if (initMap.p) return initMap.p;
     if (map) return;
     await loadMapLibs();
     if (map) return;
+    if (useGL) {
+      if (!initMap.p) initMap.p = initGLMap().then(() => map.on("moveend", debounce(onMove, 120)));
+      return initMap.p;
+    }
     canvas = L.canvas({ padding: 0.3, tolerance: 6 });
     map = L.map("map", { zoomControl: true, minZoom: 3, maxZoom: 19, worldCopyJump: true, maxBounds: [[-85, -400], [85, 400]] });
     baseLayer(map);
@@ -415,6 +541,7 @@
     map.on("moveend", debounce(onMove, 120));
   }
   function setMe(lat, lon) {
+    if (useGL) return glSetMe(lat, lon);
     if (meMarker) meMarker.remove();
     meMarker = L.marker([lat, lon], { icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [18, 18] }), interactive: false, keyboard: false }).addTo(map);
   }
@@ -609,6 +736,7 @@
     if (ul) ul.innerHTML = near.map((r) => { const n = r.mass ? nextOf(rowMasses(r)) : ""; return `<li><a href="${churchURL(r.id, r.flags)}" data-go><b>${esc(r.name)}${n ? `<small>Next Mass ${esc(n.replace(/^(Today|Tomorrow)/, (x) => x.toLowerCase()))}</small>` : ""}</b><span>${fmtDist(r.d)}</span></a></li>`; }).join("") || "<li class='muted'>None listed nearby yet.</li>";
     const mm = $("#mini-map");
     if (mm && getComputedStyle(mm).display !== "none") {
+      if (useGL) return glMini(mm, c);
       if (miniMap) miniMap.remove();
       miniMap = L.map(mm, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false }).setView([c.lat, c.lon], 16);
       miniMap.attributionControl.setPrefix(false);

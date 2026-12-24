@@ -146,6 +146,15 @@ body.in-results { height: 100vh; height: 100dvh; overflow: hidden; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-pane { filter: brightness(.78) sepia(.2) saturate(.8); } }
 .leaflet-control-attribution { font-size: 11px; background: color-mix(in srgb, var(--paper) 85%, transparent) !important; }
 .leaflet-control-zoom a { color: var(--ink) !important; background: var(--card) !important; border-color: var(--line) !important; }
+.maplibregl-map { font-family: var(--sans); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #map .maplibregl-canvas, :root:not([data-theme="light"]) .mini-map .maplibregl-canvas { filter: brightness(.78) sepia(.2) saturate(.8); } }
+.maplibregl-ctrl-group { background: var(--card); border: 2px solid var(--line); box-shadow: none !important; border-radius: 6px; }
+.maplibregl-ctrl-group button { width: 34px; height: 34px; }
+.maplibregl-ctrl-group button + button { border-top: 1px solid var(--line); }
+.maplibregl-ctrl-attrib { font-size: 11px; background: color-mix(in srgb, var(--paper) 85%, transparent) !important; }
+.dot-tip .maplibregl-popup-content { padding: 6px 10px; border-radius: 8px; font: 14px var(--sans); color: var(--ink); background: var(--card); box-shadow: var(--shadow); }
+.dot-tip .maplibregl-popup-tip { display: none; }
+.maplibregl-marker.pin { cursor: pointer; }
 
 .list-head { padding: 24px 24px 8px; }
 .list-head h2 { font-size: 30px; }
