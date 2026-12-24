@@ -278,8 +278,13 @@
   const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   let warmStyle;
+  // Layers dropped to lighten the base map: road shields, the airport icon,
+  // taxiways, close-up rail lines and footpath names. Buildings start at zoom 14, where they can be seen.
+  const DROP = /^(highway-shield|road_shield|airport$|aeroway-taxiway|railway_(transit|service)|highway-name-path)/;
   const getStyle = () => warmStyle || (warmStyle = getJSON("https://tiles.openfreemap.org/styles/positron").then((st) => {
+    st.layers = st.layers.filter((l) => !DROP.test(l.id));
     for (const l of st.layers) {
+      if (l.id === "building") l.minzoom = Math.max(l.minzoom || 0, 14);
       const id = l.id, p = (l.paint = l.paint || {});
       if (l.type === "background") p["background-color"] = "#f5efe4";
       else if (l.type === "fill" && /water/.test(id)) p["fill-color"] = "#d8e2e0";
@@ -314,7 +319,9 @@
     const gl = !!(window.maplibregl && L.maplibreGL);
     if (!gl) return L.tileLayer(TILES, { maxZoom: 19, attribution: OSM_ATTR }).addTo(m);
     const raster = () => L.tileLayer(TILES, { maxZoom: 19, attribution: OSM_ATTR }).addTo(m);
-    getStyle().then((style) => L.maplibreGL({ style, attribution: `<a href="https://openfreemap.org">OpenFreeMap</a> ${OSM_ATTR}` }).addTo(m)).catch(raster);
+    // pixelRatio: phones with 3x screens draw at 2x, under half the pixels, with no visible loss on a soft base map
+    getStyle().then((style) => L.maplibreGL({ style, attribution: `<a href="https://openfreemap.org">OpenFreeMap</a> ${OSM_ATTR}`,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2), refreshExpiredTiles: false }).addTo(m)).catch(raster);
   }
   let map, layer, meMarker, miniMap, canvas;
   const markers = new Map(); // id -> marker on the map now
