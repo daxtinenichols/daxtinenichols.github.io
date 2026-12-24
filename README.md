@@ -5,7 +5,7 @@ Free tools that help people find and grow in the Catholic faith. Every site is f
 ## The sites
 
 - **[Tree of Life](https://treeoflifeproject.org/)**: Big questions about God, one at a time, with honest answers and sources you can check.
-- **[The Thorn Bush](https://treeoflifeproject.org/thorn-bush/)**: The rest of the Catholic faith, branch by branch: sacraments, Mary, saints, prayer and more, with sources.
+- **[The Thorn Bush](https://treeoflifeproject.org/thorn-bush/)**: The rest of the Catholic faith, branch by branch: the basics, the Mass, sacraments, Mary, saints, angels, miracles and more, with sources.
 - **[Your First Mass](https://treeoflifeproject.org/first-mass/)**: A gentle walkthrough for anyone going to a Catholic Mass for the first time.
 - **[Parish Website Studio](https://treeoflifeproject.org/parish-studio/)**: Help your parish get a free, warm website in an afternoon.
 - **[Church Finder](https://treeoflifeproject.org/church-finder/)**: Find a Catholic church near you, with Mass times and directions.
