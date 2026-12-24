@@ -209,7 +209,7 @@
     return `<table class="sched"><tbody>${days.map((d) => {
       const list = groups.get(d).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
       return `<tr><th scope="row">${esc(label[d] || d)}${d === "Monday to Friday" ? '<div class="note">Monday to Friday</div>' : ""}</th><td>${list.map((it) =>
-        `<div>${it.time ? esc(fmtTime(it.time)) : ""}${it.end ? ` to ${esc(fmtTime(it.end))}` : ""}${it.note ? ` <span class="note">${esc(it.note)}</span>` : ""}${it.by ? `<span class="by">${esc(it.by)}</span>` : ""}</div>`).join("")}</td></tr>`;
+        `<div>${it.time ? esc(fmtTime(it.time)) : ""}${it.end ? ` to ${esc(fmtTime(it.end))}` : ""}${it.note ? ` <span class="note">${esc(it.note)}</span>` : ""}${it.by ? `<span class="by">${esc(it.by)}</span>` : ""}${it.undo ? ` <button class="linkish undo" type="button" data-undo="${it.undo}">Take back</button>` : ""}</div>`).join("")}</td></tr>`;
     }).join("")}</tbody></table>`;
   }
 
@@ -249,19 +249,43 @@
     const need = ids.filter((id) => !updCache.has(id));
     if (need.length) {
       try {
-        const rows = await getJSON(`${CFG.supabaseUrl}/rest/v1/church_updates?select=church,kind,value,created_at&church=in.(${need.join(",")})&order=created_at.asc&limit=1000`, { headers: dbHeaders() });
+        const rows = await getJSON(`${CFG.supabaseUrl}/rest/v1/church_updates?select=id,church,kind,value,created_at&church=in.(${need.join(",")})&order=created_at.asc&limit=1000`, { headers: dbHeaders() });
         for (const id of need) updCache.set(id, []);
         for (const r of rows) updCache.get(r.church)?.push(r);
       } catch (e) { for (const id of need) updCache.set(id, []); if (/^40[04]$/.test(e.message)) { dbReady = false; document.documentElement.classList.add("no-db"); } }
     }
     return Object.fromEntries(ids.map((id) => [id, updCache.get(id) || []]));
   }
+  // Each browser keeps a secret (shared with the Tree of Life comments); only its SHA-256 goes with an
+  // addition, so whoever added something can take it back from the same browser, and no one else can.
+  const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  function ownerSecret() {
+    try {
+      let s = localStorage.getItem("tol-owner");
+      if (!/^[0-9a-f]{64}$/.test(s || "")) { s = hex(crypto.getRandomValues(new Uint8Array(32))); localStorage.setItem("tol-owner", s); }
+      return s;
+    } catch { return null; }
+  }
+  async function ownerHash() {
+    const s = ownerSecret();
+    try { return s ? hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))) : null; } catch { return null; }
+  }
+  const mine = () => { try { return new Set(JSON.parse(localStorage.getItem("cf-mine") || "[]")); } catch { return new Set(); } };
+  const saveMine = (set) => { try { localStorage.setItem("cf-mine", JSON.stringify([...set].slice(-500))); } catch {} };
   async function addUpdate(church, kind, value, email) {
-    const r = await fetch(`${CFG.supabaseUrl}/rest/v1/church_updates`, {
+    let owner_hash = await ownerHash();
+    const send = () => fetch(`${CFG.supabaseUrl}/rest/v1/church_updates?select=id`, {
       method: "POST",
-      headers: { ...dbHeaders(), "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ church, kind, value, email: email || null }),
+      headers: { ...dbHeaders(), "Content-Type": "application/json", Prefer: owner_hash ? "return=representation" : "return=minimal" },
+      body: JSON.stringify({ church, kind, value, email: email || null, ...(owner_hash ? { owner_hash } : {}) }),
     });
+    let r = await send();
+    // database not yet updated for taking things back (no owner_hash column): add without it rather than fail
+    if (!r.ok && owner_hash && /PGRST204|owner_hash/.test(await r.clone().text())) { owner_hash = null; r = await send(); }
+    if (r.ok && owner_hash) {
+      const rows = await r.json().catch(() => []);
+      if (rows[0]?.id) { const m = mine(); m.add(rows[0].id); saveMine(m); }
+    }
     if (!r.ok) {
       const t = await r.text();
       const reason = /blocked_words/.test(t) ? "Please leave out rude words." : /too_many_links/.test(t) ? "Please include at most one link." : /duplicate/.test(t) ? "Someone has already added exactly that. Thank you!" : /busy/.test(t) ? "Lots of people are adding details right now. Please try again in a minute." : "Sorry, that didn't save. Please try again later.";
@@ -269,8 +293,20 @@
     }
     updCache.delete(church);
   }
+  async function takeBack(church, id) {
+    const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/cf_delete_update`, {
+      method: "POST", headers: { ...dbHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ update_id: Number(id), secret: ownerSecret() }),
+    });
+    if (!r.ok || (await r.json().catch(() => false)) !== true) throw new Error("Sorry, that couldn't be taken back. Please try again later.");
+    const m = mine(); m.delete(Number(id)); saveMine(m);
+    updCache.delete(church);
+  }
   const visitorTimes = (ups, kind) => ups.filter((u) => u.kind === kind).map((u) => {
-    try { const v = JSON.parse(u.value); return { day: v.day, time: v.time || "", note: v.note || "", by: "added by a visitor" }; } catch { return null; }
+    try {
+      const v = JSON.parse(u.value), own = mine().has(u.id);
+      return { day: v.day, time: v.time || "", end: /^\d\d:\d\d$/.test(v.end || "") ? v.end : "", note: v.note || "", by: "added by a visitor", undo: own ? u.id : 0 };
+    } catch { return null; }
   }).filter((v) => v && DAY_ORDER.includes(v.day));
 
   /* ---------- map ---------- */
@@ -628,7 +664,7 @@
     if (c.email) facts.push([ICON.mail, `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`]);
     for (const u of notes) {
       const icon = { language: ICON.lang, access: ICON.access, contact: ICON.phone }[u.kind] || ICON.info;
-      facts.push([icon, `${esc(u.value)} <span class="by">added by a visitor, ${monthYear(u.created_at)}</span>`]);
+      facts.push([icon, `${esc(u.value)} <span class="by">added by a visitor, ${monthYear(u.created_at)}</span>${mine().has(u.id) ? ` <button class="linkish undo" type="button" data-undo="${u.id}">Take back</button>` : ""}`]);
     }
     if (c.perpetual) facts.push([ICON.candle, `<b>Perpetual adoration.</b> The Blessed Sacrament is exposed for adoration around the clock.`]);
     if (adoration.length) facts.push([ICON.candle, `<b>Adoration</b>${scheduleTable(adoration)}`]);
@@ -660,11 +696,10 @@
           ${!osm.ok ? `<p class="muted" style="margin-top:14px">As written on OpenStreetMap:</p><p class="raw-times">${esc(c.mass)}</p>` : ""}
           ${fromSrc}
           <p class="muted">Times can change on holidays and in summer.${c.web ? ` The <a href="${esc(webURL(c.web))}" target="_blank" rel="noopener">parish website</a> has the latest bulletin.` : c.phone ? " A quick call to the parish will confirm." : ""}</p>
-          <div class="help-row"><button class="btn soft small" type="button" data-add="mass">${ICON.plus} Add or correct a time</button></div>`
+`
         : `<div class="missing">
-            <p><b>We don't have Mass times for this church yet.</b><span class="add-hint"> If you know them, adding them takes a minute and helps the next person who comes looking.</span></p>
+            <p><b>We don't have Mass times for this church yet.</b><span class="add-hint"> If you know them, adding them below takes a minute and helps the next person who comes looking.</span></p>
             <div class="help-row" style="margin-top:0">
-              <button class="btn primary small" type="button" data-add="mass">${ICON.plus} Add Mass times</button>
               ${c.web ? `<a class="btn ghost small" href="${esc(webURL(c.web))}" target="_blank" rel="noopener">Check the parish website</a>` : c.phone ? `<a class="btn ghost small" href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}">Call the parish</a>` : ""}
             </div>
           </div>`}
@@ -674,7 +709,6 @@
         <h2 id="h-conf">Confession</h2>
         ${confessions.length && nextOf(confessions) ? `<p class="next-mass soft">Next confession: ${esc(nextOf(confessions))}</p>` : ""}
         ${confessions.length ? scheduleTable(confessions) + (off?.confession?.length ? fromSrc : "") : `<p class="muted">Times not listed yet. Many parishes hear confessions on Saturday afternoons or by appointment, so the parish office can tell you.</p>`}
-        <div class="help-row"><button class="btn soft small" type="button" data-add="confession">${ICON.plus} ${confessions.length ? "Add a time" : "Add confession times"}</button></div>
       </section>
 
       <section class="block about" id="about" aria-labelledby="h-about" hidden></section>
@@ -704,7 +738,7 @@
         <h2 id="h-help">Help keep this page right</h2>
         <p class="muted">Know something we don't, or spotted a mistake? Every detail you add helps someone find their way to Mass.</p>
         <div class="help-row">
-          <button class="btn soft small" type="button" data-add="note">Add a detail</button>
+          <button class="btn primary small" type="button" data-add="any">${ICON.plus} Add or correct a time / detail</button>
           <button class="btn soft small" type="button" data-add="problem">Report a problem</button>
           ${isOsm ? `<a class="btn ghost small" href="${osmURL(c.id)}" target="_blank" rel="noopener">Edit on OpenStreetMap</a>` : ""}
         </div>
@@ -796,50 +830,70 @@
 
   /* ---------- add details sheet ---------- */
   const DAY_CHOICES = ["Sunday", "Saturday vigil", "Monday to Friday", "Monday to Saturday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Holy days"];
+  // One sheet for adding or correcting anything on a church page: Mass, confession or adoration times
+  // (with an optional end time, for adoration 6am to 6pm or confession 3 to 4pm) or another detail.
+  // "problem" opens the private report form instead.
   function openSheet(kind) {
     const c = view.church;
     if (!c) return;
-    const timed = ["mass", "confession", "adoration"].includes(kind);
-    const titles = { mass: "Add Mass times", confession: "Add confession times", adoration: "Add adoration times", note: "Add a detail", problem: "Report a problem" };
+    const report = kind === "problem";
+    const TIMED = ["mass", "confession", "adoration"];
+    const DETAILS = [["note", "Something helpful"], ["language", "Languages"], ["access", "Accessibility"], ["contact", "Contact"]];
     const sheet = $("#sheet");
     const row = () => `<div class="time-row">
         <select aria-label="Day">${DAY_CHOICES.map((d) => `<option>${d}</option>`).join("")}</select>
-        <input type="time" aria-label="Time" required>
+        <label class="tl"><span>From</span><input class="start-in" type="time" aria-label="Time"></label>
+        <label class="tl end-wrap"><span>Until <small>optional</small></span><input class="end-in" type="time" aria-label="Until (optional)"></label>
         <input class="note-in" type="text" maxlength="80" placeholder="Note (e.g. in Spanish)" aria-label="Note">
         <button class="icon-btn" type="button" data-del-row aria-label="Remove this time">${ICON.x}</button></div>`;
+    let top = report ? "problem" : TIMED.includes(kind) ? kind : kind === "any" ? "mass" : "detail";
+    let sub = "note";
     sheet.innerHTML = `<form>
-      <h2 id="sheet-title">${titles[kind]}</h2>
-      <p class="intro">${kind === "problem" ? `Tell us what's wrong with the page for <b>${esc(c.name)}</b>. Only we will see this.` : `For <b>${esc(c.name)}</b>. It will show on the page right away, marked as added by a visitor.`}</p>
-      ${timed ? `<div class="seg" role="group" aria-label="What kind of times">
-          ${["mass", "confession", "adoration"].map((k) => `<button class="chip" type="button" data-kind="${k}" aria-pressed="${k === kind}">${{ mass: "Mass", confession: "Confession", adoration: "Adoration" }[k]}</button>`).join("")}
+      <h2 id="sheet-title">${report ? "Report a problem" : "Add or correct a time or detail"}</h2>
+      <p class="intro">${report ? `Tell us what's wrong with the page for <b>${esc(c.name)}</b>. Only we will see this.` : `For <b>${esc(c.name)}</b>. It will show on the page right away, marked as added by a visitor. Spotted a wrong one? Add the right time here, then use “Report a problem” on the page so we can take the old one down.`}</p>
+      ${report ? `<label for="sheet-text">What's wrong?</label>
+        <textarea id="sheet-text" maxlength="600" placeholder="For example: this church closed in 2024, the address is wrong, or the Sunday 9am Mass is now at 10"></textarea>`
+      : `<div class="seg" role="group" aria-label="What to add">
+          ${[["mass", "Mass"], ["confession", "Confession"], ["adoration", "Adoration"], ["detail", "Something else"]].map(([k, l]) => `<button class="chip" type="button" data-top="${k}" aria-pressed="${k === top}">${l}</button>`).join("")}
         </div>
-        <label>Times <small>one line per time</small></label>
-        <div class="time-rows">${row()}</div>
-        <button class="btn ghost small" type="button" data-add-row style="margin-top:10px">${ICON.plus} Another time</button>`
-      : kind === "note" ? `<div class="seg" role="group" aria-label="What kind of detail">
-          ${[["note", "Something helpful"], ["language", "Languages"], ["access", "Accessibility"], ["contact", "Contact"]].map(([k, l], i) => `<button class="chip" type="button" data-kind="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}
+        <div class="timed-part">
+          <label>Times <small>one line per time</small></label>
+          <div class="time-rows">${row()}</div>
+          <button class="btn ghost small" type="button" data-add-row style="margin-top:10px">${ICON.plus} Another time</button>
         </div>
-        <label for="sheet-text">Your note</label>
-        <textarea id="sheet-text" maxlength="600" required placeholder="For example: parking behind the school, Mass in Spanish on Sundays at noon, step-free entrance on the side street"></textarea>`
-      : `<label for="sheet-text">What's wrong?</label>
-        <textarea id="sheet-text" maxlength="600" required placeholder="For example: this church closed in 2024, or the address is wrong"></textarea>`}
+        <div class="detail-part">
+          <div class="seg" role="group" aria-label="What kind of detail">
+            ${DETAILS.map(([k, l]) => `<button class="chip" type="button" data-sub="${k}" aria-pressed="${k === sub}">${l}</button>`).join("")}
+          </div>
+          <label for="sheet-text">Your note</label>
+          <textarea id="sheet-text" maxlength="600" placeholder="For example: parking behind the school, Mass in Spanish on Sundays at noon, step-free entrance on the side street"></textarea>
+        </div>`}
       <label for="sheet-email">Your email <small>(optional, only so we can ask a question; never shown)</small></label>
       <input id="sheet-email" type="email" maxlength="200" autocomplete="email">
       <p class="err" hidden></p>
       <div class="foot-row">
         <button class="btn ghost" type="button" data-close>Cancel</button>
-        <button class="btn primary" type="submit">${kind === "problem" ? "Send" : "Add to the page"}</button>
+        <button class="btn primary" type="submit">${report ? "Send" : "Add to the page"}</button>
       </div></form>`;
+    const show = () => {
+      sheet.dataset.kind = top;
+      const tp = $(".timed-part", sheet), dp = $(".detail-part", sheet);
+      if (tp) tp.hidden = top === "detail";
+      if (dp) dp.hidden = top !== "detail";
+    };
+    show();
     $("#sheet-backdrop").hidden = false;
     sheet.hidden = false;
-    let kindNow = kind === "note" ? "note" : kind;
     sheet.onclick = (e) => {
       const t = e.target.closest("button");
       if (!t) return;
-      if (t.dataset.kind) {
-        kindNow = t.dataset.kind;
-        $$("[data-kind]", sheet).forEach((b) => b.setAttribute("aria-pressed", b === t));
-        if (timed) $("#sheet-title").textContent = titles[kindNow];
+      if (t.dataset.top) {
+        top = t.dataset.top;
+        $$("[data-top]", sheet).forEach((b) => b.setAttribute("aria-pressed", b === t));
+        show();
+      } else if (t.dataset.sub) {
+        sub = t.dataset.sub;
+        $$("[data-sub]", sheet).forEach((b) => b.setAttribute("aria-pressed", b === t));
       } else if (t.hasAttribute("data-add-row")) {
         $(".time-rows", sheet).insertAdjacentHTML("beforeend", row());
       } else if (t.hasAttribute("data-del-row")) {
@@ -851,21 +905,28 @@
       const err = $(".err", sheet);
       const btn = $("button[type=submit]", sheet);
       const email = $("#sheet-email").value.trim();
+      const timed = TIMED.includes(top);
+      const kindNow = timed ? top : report ? "problem" : sub;
       const values = timed
-        ? $$(".time-row", sheet).map((r) => ({ day: $("select", r).value, time: $("input[type=time]", r).value, note: $(".note-in", r).value.trim() })).filter((v) => v.time).map((v) => JSON.stringify(v))
+        ? $$(".time-row", sheet).map((r) => {
+            const v = { day: $("select", r).value, time: $(".start-in", r).value, note: $(".note-in", r).value.trim() };
+            const end = top !== "mass" && $(".end-in", r).value;
+            if (end && end !== v.time) v.end = end;
+            return v;
+          }).filter((v) => v.time).map((v) => JSON.stringify(v))
         : [$("#sheet-text").value.trim()].filter(Boolean);
       if (!values.length) { err.hidden = false; err.textContent = timed ? "Please add at least one time." : "Please write a few words first."; return; }
       btn.disabled = true;
       try {
         for (const v of values) await addUpdate(c.id, kindNow, v, email);
         closeSheet();
-        toast(kind === "problem" ? "Thank you. We'll take a look." : "Thank you! It's on the page now.");
+        toast(report ? "Thank you. We'll take a look." : "Thank you! It's on the page now.");
         if (view.church === c) render($("#church"), c, (await fetchUpdates([c.id]))[c.id]), refreshAround(c), loadPhoto(c);
       } catch (x) {
         err.hidden = false; err.textContent = x.message; btn.disabled = false;
       }
     };
-    setTimeout(() => (timed ? $("select", sheet) : $("#sheet-text"))?.focus(), 50);
+    setTimeout(() => (report ? $("#sheet-text") : $(".seg .chip[aria-pressed=true]", sheet))?.focus(), 50);
   }
   function closeSheet() { $("#sheet").hidden = true; $("#sheet-backdrop").hidden = true; }
   function toast(msg) {
@@ -1049,6 +1110,14 @@
       if (history.state && history.state.list) history.back();
       else { const c = view.church; go(c ? `?at=${c.lat.toFixed(4)},${c.lon.toFixed(4)},14` : "./"); }
     } else if (b.dataset.add) openSheet(b.dataset.add);
+    else if (b.dataset.undo) {
+      const c = view.church;
+      if (!c) return;
+      b.disabled = true;
+      takeBack(c.id, b.dataset.undo)
+        .then(async () => { toast("Taken back. It's off the page."); if (view.church === c) render($("#church"), c, (await fetchUpdates([c.id]))[c.id]), refreshAround(c), loadPhoto(c); })
+        .catch((x) => { b.disabled = false; toast(x.message); });
+    }
     else if (b.hasAttribute("data-share")) {
       const c = view.church;
       const url = location.href;
