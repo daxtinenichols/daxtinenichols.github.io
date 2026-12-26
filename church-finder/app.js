@@ -1298,6 +1298,10 @@
     const el = $("[data-count]");
     if (el) el.textContent = idx.note || `${idx.count.toLocaleString()} Catholic churches listed so far, and growing.`;
   }).catch(() => {});
+  // Results and church views hide the page footer, so the panel ends with a copy of it
+  // (credits, About, Privacy and the feedback link that /feedback.js adds after Privacy).
+  const foot = $(".foot"), panel = $("#panel");
+  if (foot && panel && !$(".panel-foot")) { const c = foot.cloneNode(true); c.className = "foot panel-foot"; panel.appendChild(c); }
   route();
   // Fetch the map libraries quietly once the page has finished loading, so the first search feels instant.
   const prefetch = () => setTimeout(() => (window.requestIdleCallback || ((f) => f()))(() => loadMapLibs(), { timeout: 3000 }), 300);
