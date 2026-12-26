@@ -32,15 +32,15 @@
   --ink: #2b2622;          /* warm near-black */
   --muted: #6f665c;
   --line: #e7dfd1;
-  --bark: #a08e7a;
-  --bark-soft: #c6b9a7;
-  --leaf: #6f9a6c;
-  --leaf-deep: #4b7651;
-  --leaf-pale: #dfe8d4;
+  --bark: #8d6a4c;
+  --bark-soft: #a8825f;
+  --leaf: #5f9e4f;
+  --leaf-deep: #3f7443;
+  --leaf-pale: #cfe5b8;
   --glow: #e9b949;         /* "coming from" highlight */
-  --fruit: #d6a546;
-  --fruit-deep: #a97b25;
-  --fruit-pale: #f5ead0;
+  --fruit: #f0b43c;
+  --fruit-deep: #b9771c;
+  --fruit-pale: #f8d77e;
   --action: #3e6646;       /* buttons */
   --font-display: "Alegreya", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-body: "Alegreya", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -84,9 +84,12 @@ button, select { font: inherit; color: inherit; }
 .trunk { fill: url(#trunk-grad); }
 .bark-light { fill: #fff; opacity: .16; }
 .bark-grain { fill: #5e4b39; opacity: .13; }
-.grass { fill: #a9c29a; opacity: .55; }
-.grass.g2 { fill: #c4d4b4; opacity: .7; }
+.grass { fill: #7fb35f; opacity: .8; }
+.grass.g2 { fill: #a3cf7c; opacity: .85; }
 .canopy { fill: url(#canopy-grad); }
+.puffs { opacity: .5; } .puffs path { fill: #c2e09f; }
+.lights { opacity: .55; } .lights path { fill: #e8f3d6; }
+.sun { fill: url(#sun-grad); }
 .ring { fill: none; stroke: #dfe6d4; stroke-width: 1.2; stroke-dasharray: 2 7; stroke-linecap: round; }
 .frame { fill: none; stroke: #d8bf86; stroke-width: 2; opacity: .8; }
 .frame.thin { stroke-width: 1; opacity: .5; }
@@ -95,30 +98,30 @@ button, select { font: inherit; color: inherit; }
 .branch.lit { fill: #c9a24e; opacity: 1; }
 .branch { fill: var(--bark-soft); transition: fill .4s; }
 .branch.on-path { fill: var(--bark); }
-.branch.rootw { fill: #bba68a; }
-.branch.rootw.on-path { fill: #8f7a62; }
-.rootlet { fill: #bba68a; opacity: .7; }
+.branch.rootw { fill: #b08460; }
+.branch.rootw.on-path { fill: #7d5a3c; }
+.rootlet { fill: #b08460; opacity: .6; }
 .soil { fill: url(#soil-grad); }
-.ground { fill: var(--mist); opacity: .9; }
-.deco { fill: var(--leaf-pale); }
-.deco.d2 { fill: #cfe0c6; }
+.ground { fill: url(#hill-grad); }
+.deco { fill: #8cc26a; opacity: .75; }
+.deco.d2 { fill: #b5d98f; opacity: .85; }
 .node { cursor: pointer; transition: opacity .3s; }
 .node .hit { fill: transparent; }
-.node .leaf { fill: var(--leaf-pale); stroke: var(--leaf); stroke-width: 1.3; transition: fill .6s, stroke .6s; transform-box: fill-box; }
-.node.visited .leaf { fill: url(#leaf-grad); stroke: var(--leaf-deep); }
-.node.below .leaf { fill: #f1e6d2; stroke: #a8885f; }
-.node.below.visited .leaf { fill: url(#tip-grad); stroke: #7d6347; }
-.node .vein { fill: none; stroke: var(--leaf); stroke-width: .9; opacity: .6; stroke-linecap: round; }
+.node .leaf { fill: url(#fresh-grad); stroke: #4f8f3f; stroke-width: 1.2; transition: fill .6s, stroke .6s; transform-box: fill-box; }
+.node.visited .leaf { fill: url(#leaf-grad); stroke: #c9962e; stroke-width: 1.8; }
+.node.below .leaf { fill: url(#seed-grad); stroke: #a8693a; }
+.node.below.visited .leaf { fill: url(#tip-grad); stroke: #c9962e; stroke-width: 1.8; }
+.node .vein { fill: none; stroke: #f4fbe8; stroke-width: .9; opacity: .55; stroke-linecap: round; }
 .node .vein.tipline { stroke: #a8885f; opacity: .35; }
 .node.visited .vein.tipline { stroke: #f1e6d2; opacity: .5; }
-.node .shine { fill: #fffaf0; opacity: .55; pointer-events: none; }
-.node .leaf-shade { fill: var(--leaf); opacity: .1; pointer-events: none; }
+.node .shine { fill: #fffaf0; opacity: .7; pointer-events: none; }
+.node .leaf-shade { fill: #2f6b33; opacity: .16; pointer-events: none; }
 .node.visited .leaf-shade { fill: var(--leaf-deep); opacity: .25; }
 .node.visited .vein { stroke: var(--paper); opacity: .55; }
 .node.hover .leaf, .node.hover .bud { stroke-width: 2; }
 .node .bud { fill: var(--paper); stroke: var(--leaf); stroke-width: 1.2; stroke-dasharray: 2.5 2.5; }
-.node .fruit { fill: var(--fruit-pale); stroke: var(--fruit-deep); stroke-width: 1.5; transition: fill .6s; }
-.node.visited .fruit { fill: url(#fruit-grad); }
+.node .fruit { fill: url(#ripe-grad); stroke: var(--fruit-deep); stroke-width: 1.5; transition: fill .6s; }
+.node.visited .fruit { fill: url(#fruit-grad); stroke: #8c4a12; stroke-width: 2.2; }
 .node .glow { fill: var(--fruit); opacity: 0; transition: opacity .3s; }
 .node.selected .glow { opacity: .25; }
 .node text { fill: var(--ink); font: 500 15px var(--font-ui); transition: fill .3s; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
@@ -277,7 +280,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
       <h1>Tree of Life</h1><span>Big questions, honest answers</span><button class="about-link" id="about-open" type="button" aria-haspopup="dialog">About</button>
     </div>
     <div class="tools">
-      <div class="progress" title="Leaves turn green as you read them"><div class="bar"><i id="progress-bar" style="width:0"></i></div><span id="progress-text">0 explored</span></div>
+      <div class="progress" title="Leaves you have read turn deep green, edged in gold"><div class="bar"><i id="progress-bar" style="width:0"></i></div><span id="progress-text">0 explored</span></div>
       <label class="from" for="from">Coming from
         <select id="from">
           <option value="">anywhere</option>
@@ -301,7 +304,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
     <p class="hint" id="hint">Every leaf and root tip is a question. Tap one to read it, or zoom in to see their names.</p>
     <div class="aud-banner" id="aud-banner" hidden><span class="dot"></span><span id="aud-text"></span><button id="aud-clear">Show everything</button></div>
     <svg id="svg" role="tree" aria-label="Questions">
-      <defs><radialGradient id="canopy-grad"><stop offset="0" stop-color="#fff6dc" stop-opacity=".9"/><stop offset=".35" stop-color="#e6eedb" stop-opacity=".7"/><stop offset=".85" stop-color="#e9efe0" stop-opacity=".45"/><stop offset="1" stop-color="#eef2e6" stop-opacity="0"/></radialGradient><linearGradient id="leaf-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8db487"/><stop offset="1" stop-color="#5a8a5d"/></linearGradient><linearGradient id="trunk-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a69380"/><stop offset=".6" stop-color="#a08e7a"/><stop offset="1" stop-color="#8f7a63"/></linearGradient><radialGradient id="soil-grad" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#ede1cb" stop-opacity=".95"/><stop offset=".6" stop-color="#f2e9d9" stop-opacity=".6"/><stop offset="1" stop-color="#f6f0e4" stop-opacity="0"/></radialGradient><linearGradient id="tip-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfae80"/><stop offset="1" stop-color="#9a7a55"/></linearGradient><radialGradient id="fruit-grad" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#f3d58a"/><stop offset=".6" stop-color="#d6a546"/><stop offset="1" stop-color="#a97b25"/></radialGradient></defs>
+      <defs><radialGradient id="canopy-grad"><stop offset="0" stop-color="#fff4cf" stop-opacity=".95"/><stop offset=".4" stop-color="#e3f0cf" stop-opacity=".8"/><stop offset=".85" stop-color="#d3e8bd" stop-opacity=".7"/><stop offset="1" stop-color="#cfe6b6" stop-opacity=".55"/></radialGradient><radialGradient id="sun-grad"><stop offset="0" stop-color="#fff2c4" stop-opacity=".85"/><stop offset=".6" stop-color="#fff2c4" stop-opacity=".45"/><stop offset="1" stop-color="#fff2c4" stop-opacity="0"/></radialGradient><radialGradient id="fresh-grad" cx="30%" cy="30%" r="80%"><stop offset="0" stop-color="#c4e88f"/><stop offset=".55" stop-color="#8fca62"/><stop offset="1" stop-color="#66a94a"/></radialGradient><radialGradient id="ripe-grad" cx="35%" cy="32%" r="72%"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f7c84f"/><stop offset="1" stop-color="#e09a2a"/></radialGradient><radialGradient id="seed-grad" cx="35%" cy="35%" r="75%"><stop offset="0" stop-color="#f8d2a4"/><stop offset="1" stop-color="#df9a63"/></radialGradient><linearGradient id="hill-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6d98e"/><stop offset=".5" stop-color="#cfe6ad"/><stop offset="1" stop-color="#e9dcc0"/></linearGradient><linearGradient id="leaf-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f9a4d"/><stop offset="1" stop-color="#2d6a37"/></linearGradient><linearGradient id="trunk-grad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a573a"/><stop offset=".45" stop-color="#9c7553"/><stop offset="1" stop-color="#6e4c31"/></linearGradient><radialGradient id="soil-grad" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#e6cfaa" stop-opacity=".95"/><stop offset=".6" stop-color="#efe0c6" stop-opacity=".6"/><stop offset="1" stop-color="#f6f0e4" stop-opacity="0"/></radialGradient><linearGradient id="tip-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c47a45"/><stop offset="1" stop-color="#8a4f28"/></linearGradient><radialGradient id="fruit-grad" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#ffc98a"/><stop offset=".55" stop-color="#e2762e"/><stop offset="1" stop-color="#a8461a"/></radialGradient></defs>
       <g id="world"><g id="ground"></g><g id="canopy"></g><g id="wood"></g><g id="deco"></g><g id="nodes"></g><g id="labels" aria-hidden="true"></g></g>
     </svg>
     <div class="map-tools">
@@ -310,9 +313,9 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
       <button id="zoom-home" aria-label="Back to the roots">&#8962;</button>
     </div>
     <div class="legend" aria-hidden="true">
-      <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="url(#fruit-grad)" stroke="#a97b25"/></svg>Main questions</span>
-      <span><svg viewBox="0 0 16 16"><path d="M1 8C4 3 11 3 15 8 11 13 4 13 1 8z" fill="#6f9a6c"/></svg>Reasons and objections</span>
-      <span><svg viewBox="0 0 16 16"><path d="M1 8C3 4 9 3.5 13 4.5 16 5.5 16 10.5 13 11.5 9 12.5 3 12 1 8z" fill="#cfae80"/></svg>Roots: is there a God?</span>
+      <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="url(#ripe-grad)" stroke="#b9771c"/></svg>Main questions</span>
+      <span><svg viewBox="0 0 16 16"><path d="M1 8C3 1.5 12 2 15 8 12 14 3 14.5 1 8z" fill="#8fca62" stroke="#4f8f3f"/></svg>Reasons and objections</span>
+      <span><svg viewBox="0 0 16 16"><path d="M1 8C3 4 9 3.5 13 4.5 16 5.5 16 10.5 13 11.5 9 12.5 3 12 1 8z" fill="#e6a671"/></svg>Roots: is there a God?</span>
       <span><svg viewBox="0 0 16 16"><path d="M3 8C5 5 10 5 13 8 10 11 5 11 3 8z" fill="#fbf8f3" stroke="#6f9a6c" stroke-dasharray="2 2"/></svg>Still growing</span>
     </div>
   </section>
@@ -417,6 +420,14 @@ function layoutCrown(S) {
     const half = Math.min(share[i] * per * .5, i === 0 || i === ROAD.length - 1 ? .45 : 9);
     spread(sideKids(R), R.angle - half, R.angle + half, R.r + 200 * S, R.angle, 185 * S, CORE);
   });
+  ROAD.forEach(R => {
+    const base = R.r + (200 + 185) * S;
+    (function walk(n, sgn) { for (const c of sideKids(n)) {
+      const side = sgn ?? (Math.sign(c.angle - R.angle) || 1), extra = c.r - base;
+      if (extra > 0) { c.r = base + extra * .62; c.angle += side * extra * .3 / c.r; }
+      walk(c, side);
+    } })(R);
+  });
 }
 function layoutRoots(S, gy) {
   const o = { x: 0, y: gy }; root.o = o; root.angle = -Math.PI / 2; root.r = 0;
@@ -494,7 +505,7 @@ function taper(pts, w0, w1, ease = t => 1 - Math.pow(t, .8)) {
   });
   return `M${L.join("L")}L${R.join("L")}Z`;
 }
-const leafPath = (len = 26, wid = 8) => `M0,0C${len*.25},${-wid} ${len*.7},${-wid} ${len},0C${len*.7},${wid} ${len*.25},${wid} 0,0Z`;
+const leafPath = (len = 26, wid = 8) => `M0,0C${len*.12},${-wid*1.2} ${len*.82},${-wid*1.25} ${len},0C${len*.82},${wid*1.25} ${len*.12},${wid*1.2} 0,0Z`;
 // a root tip: rounder at the far end, like a seed
 const tipPath = (len = 22, wid = 8) => `M0,0C${len*.15},${-wid*.7} ${len*.55},${-wid} ${len*.85},${-wid*.8}C${len*1.05},${-wid*.55} ${len*1.05},${wid*.55} ${len*.85},${wid*.8}C${len*.55},${wid} ${len*.15},${wid*.7} 0,0Z`;
 const deg = a => (a * 180 / Math.PI).toFixed(1);
@@ -502,14 +513,23 @@ const unit = (x, y) => { const l = Math.hypot(x, y) || 1; return { x: x / l, y: 
 
 const canopyG = document.getElementById("canopy"), groundG = document.getElementById("ground"), wood = document.getElementById("wood"), decoG = document.getElementById("deco"), nodesG = document.getElementById("nodes"), labelsG = document.getElementById("labels");
 // the round crown: a soft glow, faint rings for each level, and a fine gold circle around it all
-el("circle", { class: "canopy", r: OUTER + 60 }, canopyG);
-[ROAD_R0 - 175 * SC, ROAD_R0, (ROAD_R0 + ROAD_R1) / 2 + 210 * SC, OUTER - 70].forEach(r => el("circle", { class: "ring", r }, canopyG));
-el("circle", { class: "frame", r: OUTER }, canopyG);
-el("circle", { class: "frame thin", r: OUTER + 10 }, canopyG);
+{ // a lumpy outline: a circle whose edge swells into soft lobes, drawn as one smooth path
+  let s = 23; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const lumpy = (cx, cy, R, lobes, amp) => {
+    const ph = r() * 6.28, ph2 = r() * 6.28, N = 96, P = [];
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, k = 1 + amp * Math.sin(lobes * a + ph) + amp * .45 * Math.sin((lobes * 2 + 1) * a + ph2); P.push({ x: cx + R * k * Math.cos(a), y: cy + R * k * Math.sin(a) }); }
+    let d = `M${((P[N - 1].x + P[0].x) / 2).toFixed(1)},${((P[N - 1].y + P[0].y) / 2).toFixed(1)}`;
+    P.forEach((p, i) => { const q = P[(i + 1) % N]; d += `Q${p.x.toFixed(1)},${p.y.toFixed(1)} ${((p.x + q.x) / 2).toFixed(1)},${((p.y + q.y) / 2).toFixed(1)}`; });
+    return d + "Z";
+  };
+
+  // puffs of foliage around the rim, and a few lighter ones inside, like clumps of leaves catching light
+  el("path", { class: "sun", d: lumpy(0, 0, OUTER * .5, 6, .06) }, canopyG);
+}
 // the ground, and the warm soil the roots grow in
 const soilW = Math.max(OUTER, (EXTENT.x1 - EXTENT.x0) / 2), soilD = EXTENT.y1 - GROUND;
 el("path", { class: "soil", d: `M${-soilW},${GROUND}C${-soilW * .6},${GROUND + soilD * 1.1} ${soilW * .6},${GROUND + soilD * 1.1} ${soilW},${GROUND}Z` }, groundG);
-el("ellipse", { class: "ground", cx: 0, cy: GROUND, rx: soilW * .82, ry: 34 }, groundG);
+el("path", { class: "ground", d: `M${-soilW * .86},${GROUND + 20}C${-soilW * .5},${GROUND - 300} ${soilW * .5},${GROUND - 300} ${soilW * .86},${GROUND + 20}C${soilW * .4},${GROUND + 46} ${-soilW * .4},${GROUND + 46} ${-soilW * .86},${GROUND + 20}Z` }, groundG);
 { // tufts of grass where the ground meets the light; the seed keeps them in the same places on every visit
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, rx = soilW * .82;
   for (let i = 0; i < 34; i++) {
@@ -525,9 +545,9 @@ el("ellipse", { class: "ground", cx: 0, cy: GROUND, rx: soilW * .82, ry: 34 }, g
 }
 // the trunk rises from the roots into the heart of the crown
 // it flares where it meets the ground, as real trunks do
-const trunkPts = bez({ x: 0, y: GROUND + 20 }, { x: -18, y: GROUND * .62 }, { x: 16, y: GROUND * .3 }, { x: 0, y: 0 }, 40);
+const trunkPts = bez({ x: 0, y: GROUND + 20 }, { x: -520, y: GROUND * .72 }, { x: 560, y: GROUND * .3 }, { x: 0, y: 0 }, 48);
 // (drawn with the wood, so the crown's rings pass behind it)
-el("path", { class: "trunk", d: taper(trunkPts, 160, 34, t => Math.pow(1 - t, 2.4)) }, wood);
+el("path", { class: "trunk", d: taper(trunkPts, 230, 46, t => Math.pow(1 - t, 2.6)) }, wood);
 el("path", { class: "bark-light", d: taper(trunkPts.slice(4, -3).map(p => ({ x: p.x - 8 - 18 * (p.y / GROUND), y: p.y })), 14, 3) }, wood);
 // fine grain in the bark, following the trunk's flare
 [[22, 30, .9], [-30, 44, .7], [6, 12, .5]].forEach(([dx, flare, w]) => el("path", { class: "bark-grain", d: taper(trunkPts.slice(3, -6).map(p => ({ x: p.x + dx * (.35 + .65 * p.y / GROUND) + flare * Math.pow(p.y / GROUND, 6), y: p.y })), 5 * w, 1.2) }, wood));
@@ -537,19 +557,26 @@ el("path", { class: "bark-light", d: taper(trunkPts.slice(4, -3).map(p => ({ x: 
 // branch carries, so limbs near the heart are thick and twigs near the rim are fine.
 // Every piece of wood remembers which questions it carries, so it can light up for them.
 const SEGS = [];
-const thick = w => Math.min(15, 1.6 + Math.sqrt(w) * 2);
+const thick = w => Math.min(21, 2.7 + Math.sqrt(w) * 2.85);
+function bend(pts, cls) {
+  const a = pts[0], b = pts.at(-1), L = Math.hypot(b.x - a.x, b.y - a.y); if (L < 24) return;
+  const nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L, side = rnd() > .5 ? 1 : -1, ph = rnd() * 6.28;
+  const A = Math.min(L * (cls === "road" ? .025 : .085), cls === "road" ? 40 : 34) * side;
+  pts.forEach((p, i) => { if (!i || i === pts.length - 1) return; const t = i / (pts.length - 1), o = A * Math.sin(Math.PI * t) + A * .3 * Math.sin(Math.PI * 2 * t + ph) * Math.sin(Math.PI * t); p.x += nx * o; p.y += ny * o; });
+}
 function seg(pts, w0, w1, ids, cls, joint) {
-  SEGS.push({ e: el("path", { class: "branch " + cls, d: taper(pts, w0, w1) }, wood), ids });
+  bend(pts, cls);
+  SEGS.push({ e: el("path", { class: "branch " + cls, d: taper(pts, w0, w1) }, wood), ids, pts });
   if (joint) SEGS.push({ e: el("circle", { class: "branch " + cls, cx: pts[0].x.toFixed(1), cy: pts[0].y.toFixed(1), r: (w0 / 2).toFixed(1) }, wood), ids });
   const len = Math.hypot(pts.at(-1).x - pts[0].x, pts.at(-1).y - pts[0].y);
-  if (len < 70) return;
+  if (len < 90) return;
   // small leaves along the crown's branches; fine hair roots along the roots
-  [.4, .72].forEach((t, i) => {
-    if (rnd() < .4) return;
+  [.3, .58, .84].forEach((t, i) => {
+    if (rnd() < .35) return;
     const k = Math.round(t * (pts.length - 1)), a = pts[k], b = pts[Math.min(pts.length - 1, k + 1)];
     const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + (i % 2 ? 48 : -48) * (rnd() > .5 ? 1 : -1);
     if (cls === "rootw") el("path", { class: "rootlet", d: taper([{ x: 0, y: 0 }, { x: 10, y: 1 }, { x: 22, y: -1 }], 2.4, .4), transform: `translate(${a.x.toFixed(1)},${a.y.toFixed(1)}) rotate(${ang.toFixed(0)})` }, decoG);
-    else el("path", { class: "deco" + (rnd() > .5 ? " d2" : ""), d: leafPath(11 + rnd() * 7, 4), transform: `translate(${a.x.toFixed(1)},${a.y.toFixed(1)}) rotate(${ang.toFixed(0)})` }, decoG);
+    else el("path", { class: "deco" + (rnd() > .5 ? " d2" : ""), d: leafPath(12 + rnd() * 9, 4.4), transform: `translate(${a.x.toFixed(1)},${a.y.toFixed(1)}) rotate(${ang.toFixed(0)})` }, decoG);
   });
 }
 // a single twig to one question, arriving along the way its own branches will carry on
@@ -599,7 +626,7 @@ function fan(kids, s, cls) {
 ROAD.forEach((R, i) => {
   const p = i ? ROAD[i - 1] : HEART, w0 = Math.max(9, 24 - i * 1.6), w1 = Math.max(8, 24 - (i + 1) * 1.6);
   const pts = p === HEART
-    ? bez({ x: 0, y: 0 }, { x: -R.r * .42, y: -R.r * .08 }, { x: R.x - Math.cos(R.angle) * R.r * .45 - Math.sin(R.angle) * R.r * .2, y: R.y - Math.sin(R.angle) * R.r * .45 }, { x: R.x, y: R.y }, 24)
+    ? bez({ x: 0, y: 0 }, { x: -R.r * .08, y: R.r * .42 }, { x: R.x - Math.cos(R.angle) * R.r * .45 - Math.sin(R.angle) * R.r * .2, y: R.y - Math.sin(R.angle) * R.r * .45 }, { x: R.x, y: R.y }, 24)
     : Array.from({ length: 25 }, (_, j) => { const t = j / 24, a = p.angle + (R.angle - p.angle) * t, r = p.r + (R.r - p.r) * t; return { x: r * Math.cos(a), y: r * Math.sin(a) }; });
   seg(pts, w0, w1, new Set([R.id]), "road", false);
 });
@@ -610,11 +637,44 @@ fan(sideKids(root), { x: 0, y: GROUND }, "rootw");
 // nodes: golden fruit for the main questions, leaves for reasons and objections, root tips below
 // the ground, buds for branches still growing. A question whose own branches carry on wears its
 // leaf to one side, as real leaves grow at a branch's joints.
+{
+  const LS = 3.5, KH = .09, fruit = road.map(R => ({ x: R.x, y: R.y, r: (R === root ? 19 : 13) * .85 / KH }));
+  const side = NODES.filter(n => !onRoad.has(n.id));
+  const cand = [0, .45, -.45, .9, -.9, 1.35, -1.35, 1.8, -1.8, 2.3, -2.3, Math.PI];
+  // a leaf is modelled as three overlapping discs along its length (it is about 28 long, 17 wide)
+  const discs = (n, a, sc) => [6, 14, 22].map(t => ({ x: n.x + Math.cos(a) * t * LS * sc, y: n.y + Math.sin(a) * t * LS * sc, r: 8.5 * LS * sc }));
+  for (const n of side) {
+    n.base = (n.dir ?? n.angle) + (sideKids(n).length ? (n.id.length % 2 ? .95 : -.95) : 0);
+    const L = n.lab, lx = L.dx + (L.anchor === "start" ? L.w / 2 : L.anchor === "end" ? -L.w / 2 : 0); n.ld = Math.atan2(L.dy, lx);
+    n.la = n.base; n.lsc = 1; n.D = discs(n, n.la, 1);
+  }
+  // neighbours within reach of each leaf
+  const near = new Map(side.map(n => [n, side.filter(m => m !== n && Math.hypot(m.x - n.x, m.y - n.y) < 220)]));
+  const nearF = new Map(side.map(n => [n, fruit.filter(f => Math.hypot(f.x - n.x, f.y - n.y) < f.r + 120)]));
+  const cost = (n, a, sc, D) => {
+    let c = Math.abs(a - n.base) * .2 + (Math.cos(a - n.ld) > .55 ? 3 : 0) + (1 - sc) * 6;
+    for (const d of D) { for (const m of near.get(n)) for (const q of m.D) { const o = q.r + d.r + 2 - Math.hypot(q.x - d.x, q.y - d.y); if (o > 0) c += 10 + o / 5; }
+      for (const q of nearF.get(n)) { const o = q.r + d.r + 2 - Math.hypot(q.x - d.x, q.y - d.y); if (o > 0) c += 10 + o / 5; } }
+    return c;
+  };
+  // every leaf in turn takes the best way to face, given where its neighbours face now; a few
+  // rounds of this settle it. A crowded leaf grows a little smaller rather than touch.
+  for (let round = 0; round < 8; round++) {
+    let moved = 0;
+    for (const n of side) {
+      let best = [cost(n, n.la, n.lsc, n.D), n.la, n.lsc, n.D];
+      for (const sc of [1, .82, .66, .5]) for (const d of cand) { const a = n.base + d, D = discs(n, a, sc), c = cost(n, a, sc, D); if (c < best[0] - .01) best = [c, a, sc, D]; }
+      if (best[1] !== n.la || best[2] !== n.lsc) moved++;
+      [, n.la, n.lsc, n.D] = best;
+    }
+    if (!moved) break;
+  }
+}
 for (const n of NODES) {
   const isRoad = onRoad.has(n.id), stub = n.status === "stub", low = below.has(n.id);
   const g = el("g", { class: `node ${n.kind}${isRoad ? " road" : ""}${stub ? " stub" : ""}${n === root ? " root" : ""}${low ? " below" : ""}`, transform: `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`, tabindex: 0, role: "treeitem", "aria-label": n.question }, nodesG);
   const sh = el("g", {}, g);
-  const la = (n.dir ?? n.angle) + (sideKids(n).length ? (n.id.length % 2 ? .95 : -.95) : 0);
+  const la = n.la ?? n.angle;
   el("circle", { class: "mark", r: isRoad ? (n === root ? 34 : 26) : 24, cx: isRoad ? 0 : Math.cos(la) * 13, cy: isRoad ? 0 : Math.sin(la) * 13 }, sh);
   if (isRoad) {
     const r = n === root ? 19 : 13;
@@ -625,10 +685,10 @@ for (const n of NODES) {
   } else {
     el("circle", { class: "hit", r: 20, cx: Math.cos(la) * 12, cy: Math.sin(la) * 12 }, sh);
     // the leaf turns as a whole, from the point where it meets its twig
-    const lf = el("g", { transform: `rotate(${deg(la)})` }, sh);
+    const lf = el("g", { transform: `rotate(${deg(la)})${n.lsc && n.lsc < 1 ? ` scale(${n.lsc})` : ""}` }, sh);
     el("path", { class: stub ? "bud" : "leaf", d: stub ? leafPath(16, 6) : low ? tipPath(24, 8) : leafPath(28, 9) }, lf);
     // the far half of each leaf sits a shade deeper, as light falls across a real leaf
-    if (!stub && !low) el("path", { class: "leaf-shade", d: "M0,0C7,9 19.6,9 28,0Z" }, lf);
+    if (!stub && !low) el("path", { class: "leaf-shade", d: "M0,0C3.4,11 23,11.3 28,0Z" }, lf);
     // a midrib from the stalk, with two pairs of fine side veins
     if (!stub && !low) el("path", { class: "vein", d: "M0,0Q14,-1.5 25,0M9,-.5Q11.5,-3 13.5,-4.6M15.5,-.7Q17.5,-2.6 19.5,-3.6M11,.2Q13.5,2.6 15.5,4.2M17.5,0Q19.5,2 21,3" }, lf);
     // a root tip has a faint growth line down its middle
@@ -644,6 +704,14 @@ for (const n of NODES) {
   g.addEventListener("focus", () => peek(n, true)); g.addEventListener("blur", () => peek(n, false));
 }
 
+{
+  const LS = 3.5, Q = NODES.filter(n => !onRoad.has(n.id)).flatMap(n => [6, 14, 22].map(t => ({ x: n.x + Math.cos(n.la) * t * LS * n.lsc, y: n.y + Math.sin(n.la) * t * LS * n.lsc, r: 8.5 * LS * n.lsc })))
+    .concat(road.map(R => ({ x: R.x, y: R.y, r: (R === root ? 19 : 13) * .75 / .055 }))), kept = []; // fruit at its largest, on a phone
+  for (const e of [...decoG.querySelectorAll(".deco")]) {
+    const m = /translate\(([-\d.]+),([-\d.]+)\)/.exec(e.getAttribute("transform")), x = +m[1], y = +m[2];
+    if (Q.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 14) || kept.some(k => Math.hypot(k.x - x, k.y - y) < 20)) e.remove(); else kept.push({ x, y });
+  }
+}
 function tog(n, c, on) { n.g.classList.toggle(c, on); n.lg.classList.toggle(c, on); }
 // zoomed far out, the name of a leaf you point at grows to a readable size until you move on
 function peek(n, on) {
