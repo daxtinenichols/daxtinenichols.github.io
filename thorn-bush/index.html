@@ -367,6 +367,12 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
   .welcome .starts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .welcome .start { font-size: 16px; }
 }
+.map.small .hint { top: auto; left: auto; right: 16px; bottom: 16px; max-width: none; white-space: nowrap; }
+.map.small .hint-long, .map.small .legend { display: none; }
+.map.small .hint-short { display: inline; }
+.map.small #labels text.subject { font-size: 12.5px; stroke-width: 4.5px; }
+.map.small #labels text.topic { font-size: 15px; }
+.map.small #labels text.question { font-size: 13.5px; stroke-width: 4px; }
 </style>
 <div class="app">
   <header class="top">
@@ -426,7 +432,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
   <div class="card">
     <img class="mark" src="/logo-thorn-bush-mark.svg" alt="">
     <h2 id="about-title">About the Thorn Bush</h2>
-    <p>The Thorn Bush is a free website about the Catholic faith: the basics step by step, Scripture, the sacraments, Mary, the saints, the early Church, prayer and the hard parts of history. Each subject is a branch. Zoom into one, and its topics and questions open up.</p>
+    <p>The Thorn Bush is a free website about the Catholic faith: Scripture, the sacraments, the Mass, Mary, the saints, prayer, what the Church teaches, angels and demons, miracles, the early Church and the hard parts of history. Each subject is a branch. Zoom into one, and its topics and questions open up.</p>
     <p>It is part of the Tree of Life project, a set of free tools that help people find and grow in the Catholic faith: the <a href="/">Tree of Life</a> question tree, a <a href="/first-mass/">first-Mass guide</a>, a <a href="/church-finder/">worldwide Catholic church finder</a>, a <a href="/parish-studio/">website builder for parishes</a>, and a <a href="/parish-scheduler/">volunteer scheduler</a>.</p>
     <p>A one-person project, built with the help of Claude, an AI model made by Anthropic. Claude researches and drafts the entries and writes the code, and every answer links its sources so you can check them. It is not an official Church source. <a href="/about/">About, privacy and credits</a></p>
     <p class="about-more">The bush is still growing. Questions marked as still growing will be written soon.</p>
@@ -532,9 +538,10 @@ function applySoon() { if (!applyQueued) applyQueued = requestAnimationFrame(() 
 function apply() { fitMin(); clampView(); world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`); scaleNodes(); placeLabels(); mapEl.classList.toggle("zoomed", !!focus || view.k > homeView().k * 1.25); }
 // on a phone the home view frames the subjects and topics and lets the outermost leaves run off the edges,
 // so the names have room
-const INNER = (() => { const m = NODES.filter(n => n.kind === "subject"); return { x0: Math.max(GEO.extent.x0, Math.min(...m.map(n => n.x)) - 210), x1: Math.min(GEO.extent.x1, Math.max(...m.map(n => n.x)) + 210), y0: Math.min(...m.map(n => n.y)) - 150, y1: GEO.extent.y1 }; })();
+// (the smallest phones trim a little more, so every subject still has room for its name)
+const innerBox = () => { const m = NODES.filter(n => n.kind === "subject"), e = size().w < 360 ? 100 : 210; return { x0: Math.max(GEO.extent.x0, Math.min(...m.map(n => n.x)) - e), x1: Math.min(GEO.extent.x1, Math.max(...m.map(n => n.x)) + e), y0: Math.min(...m.map(n => n.y)) - 150, y1: GEO.extent.y1 }; };
 function homeView() {
-  const { w, h } = size(), padX = w < 600 ? 6 : 16, padTop = 54, padBot = w < 600 ? 92 : 40, EXT = w < 820 ? INNER : GEO.extent;
+  const { w, h } = size(), padX = w < 600 ? 6 : 16, padTop = 54, padBot = w < 600 ? 92 : 40, EXT = w < 820 ? innerBox() : GEO.extent;
   const k = Math.max(.05, Math.min((w - padX * 2) / (EXT.x1 - EXT.x0), (h - padTop - padBot) / (EXT.y1 - EXT.y0)));
   return { x: w / 2 - (EXT.x0 + EXT.x1) / 2 * k, y: padTop + (h - padTop - padBot - (EXT.y1 - EXT.y0) * k) / 2 - EXT.y0 * k, k };
 }
@@ -543,7 +550,7 @@ function clampView() {
   const { w, h } = size(); if (!w) return;
   const lo = homeView().k * .85; view.k = Math.min(MAX_K, Math.max(lo, view.k));
   const pad = 60, fit = (v, a0, a1, len) => { const a = pad - a0 * view.k, b = len - pad - a1 * view.k; return Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b)); };
-  view.x = fit(view.x, EXT.x0, EXT.x1, w); view.y = fit(view.y, w < 600 && view.k < homeView().k * 1.05 ? INNER.y0 : EXT.y0, EXT.y1, h); // at home a phone may hide the tallest leaves
+  view.x = fit(view.x, EXT.x0, EXT.x1, w); view.y = fit(view.y, w < 600 && view.k < homeView().k * 1.05 ? innerBox().y0 : EXT.y0, EXT.y1, h); // at home a phone may hide the tallest leaves
 }
 function animateTo(target, ms = 650) {
   cancelAnimationFrame(anim);
@@ -563,10 +570,25 @@ function animateTo(target, ms = 650) {
   anim = requestAnimationFrame(tick);
 }
 // the view that fills the map with a branch: a subject with all its topics, or a topic with its questions
+// on a phone a subject's branch can be too crowded for every topic name; then it is framed a little
+// tighter (its outer leaves may run off the edges), trying each framing until every topic is named
 function viewFor(n) {
   if (!n) return homeView();
+  if (n.kind !== "subject" || size().w >= 600 || focus !== n) return frameFor(n, 1);
+  let best = null;
+  const keep = view;
+  for (const f of [1, .6, .3, 0]) {
+    const v = frameFor(n, f); view = v; placeLabels();
+    const off = n.children.filter(c => c.t.classList.contains("off")).length;
+    if (!best || off < best.off) best = { v, off };
+    if (!off) break;
+  }
+  view = keep; NODES.forEach(x => x.place = null); placeLabels();
+  return best.v;
+}
+function frameFor(n, leaves) {
   const pts = [n, ...(n.kind === "question" ? [] : n.children), ...(n.kind === "subject" ? [] : n.children.flatMap(c => c.children))];
-  if (n.kind === "subject") n.children.forEach(c => pts.push(...c.children));
+  if (n.kind === "subject") n.children.forEach(c => c.children.forEach(q => pts.push({ x: c.x + (q.x - c.x) * leaves, y: c.y + (q.y - c.y) * leaves })));
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
   const { w, h } = size(), small = w < 600;
@@ -635,6 +657,8 @@ function placeLabels() {
   // a narrow map (a small laptop with the reading panel open) gets slightly smaller subject names, so all eleven fit
   const narrow = w >= 600 && w < 820;
   if (mapEl.classList.contains("narrow") !== narrow) { mapEl.classList.toggle("narrow", narrow); widths = null; }
+  // a map as small as a phone's (a tablet held sideways, with the reading panel open) gets the phone's short hint and no legend
+  if (mapEl.classList.contains("small") !== w < 600) { mapEl.classList.toggle("small", w < 600); widths = null; }
   if (!widths) measure();
   const want = wanted(), ring = n => n.kind === "subject" && n.ring === "out" ? 1 : 0, list = [...want].sort((a, b) => rank(a) - rank(b) || ring(a) - ring(b));
   const placed = [], hit = (A, B) => A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1;
@@ -704,7 +728,7 @@ function placeLabels() {
     // a question's name may slide a little up or down beside its leaf, so close leaves can stack their names;
     // every try has a cost (far from the mark costs more), and last frame's spot is kept while it still fits,
     // so names stay put while the bush moves
-    const shifts = n.kind === "question" ? [0, -12, 12, -24, 24, -38, 38, -52, 52] : n.kind === "topic" || (smallScreen() && n.kind !== "subject") ? [0, -16, 16, -30, 30, -44, 44] : n.kind === "subject" ? (smallScreen() ? [0, -10, 10, -20, 20, -30, 30, -40, 40] : [0, -10, 10, -20, 20, -30, 30]) : [0];
+    const shifts = n.kind === "question" ? [0, -12, 12, -24, 24, -38, 38, -52, 52] : n.kind === "topic" || (smallScreen() && n.kind !== "subject") ? (smallScreen() ? [0, -16, 16, -30, 30, -44, 44, -58, 58, -72, 72] : [0, -16, 16, -30, 30, -44, 44]) : n.kind === "subject" ? (smallScreen() ? [0, -10, 10, -20, 20, -30, 30, -40, 40] : [0, -10, 10, -20, 20, -30, 30]) : [0];
     const cands = [];
     const slide = n.kind === "subject"; // a subject name above or below its berry may slide sideways a little
     n.variants.forEach((_, vi) => [true, false].forEach(strict => sides.forEach((side, si2) => shifts.forEach(dy => {
@@ -1622,8 +1646,12 @@ html.tol-search-on, html.tol-search-on body { overflow: hidden; }
     setActive(0);
   }
 
+  // a page that loads its answers when they're opened (the Tree of Life) offers tolLoadAll();
+  // the first time search opens it fetches every answer, then the index is rebuilt with them
+  let full = typeof window.tolLoadAll !== "function";
   function open(from) {
     if (!panel.hidden) return;
+    if (!full) { full = true; Promise.resolve(window.tolLoadAll()).then(() => { cache.clear(); build(); if (!panel.hidden) show(); }); }
     if (!DOCS) build();
     opener = from || document.activeElement;
     panel.hidden = false;
@@ -1642,8 +1670,11 @@ html.tol-search-on, html.tol-search-on body { overflow: hidden; }
     close(false);
     try { if (typeof closeWelcome === "function") closeWelcome(); } catch (e) {}
     select(id, true);
-    const h = document.querySelector("#reader .entry h2");
-    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    const focusTitle = () => { const h = document.querySelector("#reader .entry h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
+    // if the answer is still on its way, focus its title once it has arrived
+    const reader = document.getElementById("reader");
+    if (reader?.classList.contains("loading")) new MutationObserver((m, o) => { o.disconnect(); focusTitle(); }).observe(reader, { childList: true });
+    else focusTitle();
   }
   function ask() {
     const q = input.value.trim();
