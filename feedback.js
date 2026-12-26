@@ -122,7 +122,7 @@
   // add "· Send feedback" after each footer Privacy link and each "About, privacy and credits" card link
   function place() {
     // footer Privacy links where the page has them; otherwise (the tree's questions) the More-from-us About link
-    let spots = [...document.querySelectorAll('a[href$="/about/#privacy"]')].filter(a => a.textContent.trim() === "Privacy");
+    let spots = [...document.querySelectorAll('a[href$="/about/#privacy"]')].filter(a => a.textContent.trim() === "Privacy" && !a.closest("#suggest, .tol-hint, .fb-dlg"));
     if (!spots.length) spots = [...document.querySelectorAll('.fam-about a[href$="/about/"]')];
     for (const a of spots) {
       if (a.dataset.fb || a.classList.contains("fb-link") || a.closest(".fb-dlg")) continue;
