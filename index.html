@@ -209,6 +209,12 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
 .resources .title { font-family: var(--font-body); font-weight: 500; }
 .resources .by { color: var(--muted); }
 .resources .note { display: block; color: var(--muted); font-size: var(--step--1); margin-top: 2px; }
+/* a clear way to read the answer on a page of its own, top right of every entry */
+.entry-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.entry-top .trail { flex: 1 1 auto; min-width: 0; }
+.fullpage { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; margin: -6px 0; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: var(--step--1); text-decoration: none; white-space: nowrap; }
+.fullpage svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fullpage:hover, .fullpage:focus-visible { border-color: var(--action); color: var(--action); }
 .permalink { margin: 0; font-size: var(--step--1); color: var(--muted); }
 .permalink a { color: var(--muted); text-underline-offset: 3px; }
 .suggest { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 10px; }
@@ -342,7 +348,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
     <img class="mark" src="/logo-tree-mark.svg" alt="">
     <h2 id="about-title">About the Tree of Life</h2>
     <p>The Tree of Life is a free website that maps the big questions about God, starting from “Does God exist?” and branching out toward the full Catholic faith. Choose where you’re coming from, follow the questions that interest you, and read honest answers with real sources.</p>
-    <p>It is part of the Tree of Life project, a set of free tools that help people find and grow in the Catholic faith: this question tree, a <a href="https://treeoflifeproject.org/first-mass/" target="_blank" rel="noopener">first-Mass guide</a>, a <a href="https://treeoflifeproject.org/church-finder/" target="_blank" rel="noopener">worldwide Catholic church finder</a>, a <a href="https://treeoflifeproject.org/parish-studio/" target="_blank" rel="noopener">website builder for parishes</a>, and a <a href="https://treeoflifeproject.org/parish-scheduler/" target="_blank" rel="noopener" title="Parish Scheduler">volunteer scheduler</a>.</p>
+    <p>It is part of the Tree of Life project, a set of free tools that help people find and grow in the Catholic faith: this question tree, a <a href="https://treeoflifeproject.org/first-mass/" target="_blank" rel="noopener">first-Mass guide</a>, a <a href="https://treeoflifeproject.org/church-finder/" target="_blank" rel="noopener">worldwide Catholic church finder</a>, a <a href="https://treeoflifeproject.org/parish-studio/" target="_blank" rel="noopener">website builder for parishes</a>, and a <a href="https://treeoflifeproject.org/parish-scheduler/" target="_blank" rel="noopener" title="Parish Scheduler">volunteer scheduler</a>, and <a href="https://treeoflifeproject.org/thorn-bush/" target="_blank" rel="noopener">the Thorn Bush</a>, which walks through the rest of the Catholic faith branch by branch.</p>
     <p>A one-person project, built with the help of Claude, an AI model made by Anthropic. Claude researched and drafted the articles and wrote the code; every answer links its sources so you can check them. It is not an official Church source. <a href="https://treeoflifeproject.org/about/" target="_blank" rel="noopener">About, privacy and credits</a></p>
     <p>Prefer a list? <a href="/questions/">See every question on one page</a>.</p>
     <p class="about-more">Named for the tree on the first and last pages of the Bible.</p>
@@ -727,15 +733,10 @@ let view = { x: 0, y: 0, k: 1 }, anim = null, dragMoved = false;
 function apply() { clampView(); world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`); scaleNodes(); keepLabelsOnScreen(); }
 // The tree never drifts away: zoomed out it stays on screen, zoomed in the screen stays on the tree
 const BOUNDS = { x0: EXTENT.x0 - 40, x1: EXTENT.x1 + 40, y0: EXTENT.y0 - 40, y1: EXTENT.y1 + 40 };
-const ANCHORS = NODES.map(n => ({ x: n.x, y: n.y })).concat([OUTER - 200, (OUTER + GROUND) / 2, GROUND].map(y => ({ x: 0, y })));
 function clampView() {
   const { w, h } = size(), pad = 48; if (!w || !h) return;
-  // some question (or the trunk) always stays well inside the screen...
-  const cx = (w / 2 - view.x) / view.k, cy = (h / 2 - view.y) / view.k, reach = Math.min(w, h) * .38 / view.k;
-  let near = null, nd = Infinity;
-  for (const a of ANCHORS) { const d = Math.hypot(a.x - cx, a.y - cy); if (d < nd) { nd = d; near = a; } }
-  if (nd > reach) { const t = reach / nd; view.x = w / 2 - (near.x + (cx - near.x) * t) * view.k; view.y = h / 2 - (near.y + (cy - near.y) * t) * view.k; }
-  // ...and the screen never shows more than a margin of empty paper beyond the tree
+  // the screen never shows more than a margin of empty paper beyond the tree; inside that, you can
+  // drag anywhere (an older rule that pulled you back towards the nearest question felt like hitting a wall)
   const fit = (v, lo, hi, len) => { const a = pad - lo * view.k, b = len - pad - hi * view.k; return Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b)); };
   view.x = fit(view.x, BOUNDS.x0, BOUNDS.x1, w); view.y = fit(view.y, BOUNDS.y0, BOUNDS.y1, h);
 }
@@ -937,7 +938,7 @@ function render(n) {
   const chain = n.chain?.length ? `<section class="chain"><h3>The argument in ${n.chain.length} steps</h3><ol>${n.chain.map((s, i, a) => `<li class="${!s.tag && i === a.length - 1 ? "conclusion" : ""}"><span>${s.tag ? `<span class="tag">${TAG[s.tag] || esc(s.tag)}</span>` : ""}${esc(s.text)}</span></li>`).join("")}</ol></section>` : "";
   const res = n.resources?.length ? `<section class="resources"><h3>Go deeper</h3><ul>${n.resources.map(r => `<li><span class="type">${TYPE[r.type] || esc(r.type)}</span><span>${r.url ? `<a class="title" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : `<span class="title">${esc(r.title)}</span>`}${r.by ? ` <span class="by">· ${esc(r.by)}${r.year ? `, ${esc(r.year)}` : ""}</span>` : r.year ? ` <span class="by">· ${esc(r.year)}</span>` : ""}${r.note ? `<span class="note">${esc(r.note)}</span>` : ""}</span></li>`).join("")}</ul></section>` : "";
   reader.innerHTML = `<article class="entry">
-    <nav class="trail" aria-label="How you got here">${trail}</nav>
+    <div class="entry-top"><nav class="trail" aria-label="How you got here">${trail}</nav>${stub ? "" : `<a class="fullpage" href="/questions/${esc(n.id)}/" title="Read this answer on a page of its own"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>Full screen</a>`}</div>
     <div class="eyebrow">${kindLabel(n)}${stub ? "" : `<span class="time">${minutes(n)} min read</span>`}${aud ? `<span class="aud">${aud}</span>` : ""}</div>
     <h2>${esc(n.question)}</h2>
     ${stub ? `<p class="planned">This branch is still growing. ${esc(n.summary.replace(/^Planned:\s*/, "It will cover "))}</p>` : `<div class="short"><h3>The short answer</h3><p class="lede">${esc(n.summary)}</p></div>${art}<div class="body">${n.body}</div>`}

@@ -339,6 +339,13 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
 .welcome { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--paper) 88%, transparent); }
 .welcome .options { overscroll-behavior: contain; }
 #labels .leaders line.subject, #labels .leaders line.topic { stroke: #8f7c69; stroke-width: 1.3; stroke-dasharray: none; opacity: .8; }
+
+/* "Full screen" link to the entry's own page, matching the Tree of Life */
+.entry-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.entry-top .trail { flex: 1 1 auto; min-width: 0; }
+.fullpage { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; margin: -6px 0; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: var(--step--1); text-decoration: none; white-space: nowrap; }
+.fullpage svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fullpage:hover, .fullpage:focus-visible { border-color: var(--action); color: var(--action); }
 </style>
 <div class="app">
   <header class="top">
@@ -822,8 +829,10 @@ function render(n) {
   const ask = n.kind === "question"
     ? SUGGEST("Still have a question?", "Tell us what this answer missed, a better source, or a mistake.", "What I still wonder is…")
     : SUGGEST("Missing something?", `Tell us a question you'd like to see on this ${n.kind}.`, "I'd like to know…");
+  const own = n.kind === "subject" || (n.kind === "question" && !stub && !ph);
+  const full = own ? `<a class="fullpage" href="/thorn-bush/${encodeURIComponent(n.id)}/" title="Read this ${n.kind === "subject" ? "subject" : "answer"} on a page of its own"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>Full screen</a>` : "";
   reader.innerHTML = `<article class="entry">
-    <nav class="trail" aria-label="Where you are">${trail}</nav>
+    <div class="entry-top"><nav class="trail" aria-label="Where you are">${trail}</nav>${full}</div>
     <div class="eyebrow">${eyebrow}</div>
     <h2>${esc(n.label)}</h2>
     ${main}
