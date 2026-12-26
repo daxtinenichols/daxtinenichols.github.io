@@ -1068,7 +1068,26 @@
     const t = p.type || p.osm_value;
     return { house: 17, street: 16, district: 14, locality: 14, city: 13, town: 13, village: 14, hamlet: 14, postcode: 13, county: 10, state: 8, country: 5 }[t] || 13;
   }
+  // A bare 5-digit search is read as a US zip code first (data/zip/, from GeoNames and the US zip list),
+  // because the map search alone sends zips like 13856 or 10001 to other countries.
+  async function zipPlace(zip, fallback) {
+    const t = await getJSON(`data/zip/${zip.slice(0, 2)}.json`).catch(() => null);
+    const r = t && t[zip];
+    if (!r) return null;
+    const [town, st, lat, lon] = r, name = `${town}, ${st} ${zip}`;
+    if (lat != null) return { name, sub: "United States", lat, lon, zoom: 13 };
+    const g = (await geocodeRaw(`${town}, ${st}, USA`, 1, fallback).catch(() => []))[0];
+    return g ? { ...g, name, sub: "United States", church: false, id: null } : null;
+  }
   async function geocode(q, limit = 6, fallback = false) {
+    const m = q.trim().match(/^(\d{5})(?:-\d{4})?$/);
+    if (!m) return geocodeRaw(q, limit, fallback);
+    const [zip, rest] = await Promise.all([zipPlace(m[1], fallback).catch(() => null), geocodeRaw(q, limit, fallback).catch(() => [])]);
+    if (!zip) return rest;
+    const usFirst = !/-(?!US$)[A-Z]{2}$/i.test(navigator.language || "");
+    return usFirst ? [zip, ...rest] : [...rest, zip];
+  }
+  async function geocodeRaw(q, limit = 6, fallback = false) {
     const bias = map && map.getZoom() >= 8 ? `&lat=${map.getCenter().lat.toFixed(3)}&lon=${map.getCenter().lng.toFixed(3)}` : "";
     try {
       const j = await getJSON(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}&lang=en${bias}`);
