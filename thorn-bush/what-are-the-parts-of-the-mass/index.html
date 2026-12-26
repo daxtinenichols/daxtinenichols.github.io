@@ -25,7 +25,9 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 Alegreya,Georgia,serif}
 a{color:var(--green)}
 header{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid var(--line)}
-header a.brand{font-size:24px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+header a.brand{display:flex;align-items:center;gap:10px;font-size:24px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+header a.brand img{width:30px;height:30px}
+header .all{margin-left:auto;font:16px "Alegreya Sans",system-ui,sans-serif;color:var(--soft);white-space:nowrap}
 header .tag{font:15px "Alegreya Sans",system-ui,sans-serif;color:var(--soft)}
 main{max-width:680px;margin:0 auto;padding:28px 22px 56px}
 .crumbs{font:14px "Alegreya Sans",system-ui,sans-serif;color:var(--soft)}
@@ -50,18 +52,20 @@ figcaption{font:15px "Alegreya Sans",system-ui,sans-serif;color:var(--soft);text
 figcaption em{color:var(--ink)}
 figcaption .where{display:block;font-size:13px}
 footer{max-width:680px;margin:0 auto;padding:0 22px 40px;font:14px "Alegreya Sans",system-ui,sans-serif;color:var(--soft)}
+.all-q h2 a{color:var(--ink);text-decoration:none}
+.all-q h3{font-size:19px;font-weight:500;margin:18px 0 6px;color:var(--soft)}
 @media (max-width:600px){header .tag{display:none}h1{font-size:30px}.short{font-size:19px}.note{margin-left:0}}
 </style>
 </head>
 <body>
-<header><a class="brand" href="/thorn-bush/">The Thorn Bush</a><span class="tag">The Catholic faith, branch by branch</span></header>
+<header><a class="brand" href="/thorn-bush/"><img src="/logo-thorn-bush-mark.svg" alt="">The Thorn Bush</a><span class="tag">The Catholic faith, branch by branch</span><a class="all" href="/thorn-bush/questions/">All questions</a></header>
 <main>
 <p class="crumbs"><a href="/thorn-bush/">The bush</a> › <a href="/thorn-bush/the-mass/">The Mass</a> › What happens at Mass</p>
 <h1>What are the parts of the Mass?</h1>
 <p class="label">The short answer</p>
 <p class="short">Four parts: the Introductory Rites, which gather the people; the Liturgy of the Word, with readings and a homily; the Liturgy of the Eucharist, where bread and wine become Christ&#x27;s Body and Blood and are received in Communion; and the Concluding Rites, which send everyone out.</p>
 <a class="open" href="/thorn-bush/#what-are-the-parts-of-the-mass">Explore this on the bush</a>
-<figure><a class="frame" href="https://commons.wikimedia.org/wiki/File:Dieric_Bouts_-_The_Last_Supper_-_WGA03003.jpg" rel="noopener" aria-label="See the painting on Wikimedia Commons"><span class="canvas" style="background:linear-gradient(135deg,#7a2a24,#c8a66a,#3c4a3a)"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Dieric_Bouts_-_The_Last_Supper_-_WGA03003.jpg?width=900" alt="The Last Supper, from the Altarpiece of the Holy Sacrament by Dieric Bouts" loading="lazy" referrerpolicy="no-referrer"></span></a><figcaption><em>The Last Supper, from the Altarpiece of the Holy Sacrament</em>, Dieric Bouts, 1464-68<span class="where">St Peter&#x27;s Church, Leuven</span></figcaption></figure>
+<figure><a class="frame" href="https://commons.wikimedia.org/wiki/File:Dieric_Bouts_-_The_Last_Supper_-_WGA03003.jpg" rel="noopener" aria-label="See the painting on Wikimedia Commons"><span class="canvas" style="background:linear-gradient(135deg,#7a2a24,#c8a66a,#3c4a3a)"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Dieric_Bouts_-_The_Last_Supper_-_WGA03003.jpg?width=900" alt="The Last Supper, from the Altarpiece of the Holy Sacrament by Dieric Bouts" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span></a><figcaption><em>The Last Supper, from the Altarpiece of the Holy Sacrament</em>, Dieric Bouts, 1464-68<span class="where">St Peter&#x27;s Church, Leuven</span></figcaption></figure>
 <article>
 <p>A Catholic Mass in Tokyo follows the same pattern as one in Ohio. Once you know the shape, it stops feeling like a mystery ritual.</p>
 <p><strong>1. Introductory Rites.</strong> The priest and ministers process in, usually during a hymn. Everyone makes the sign of the cross. The priest greets the people, and there's a brief moment to admit our sins (the Penitential Act, often with "Lord, have mercy"). On most Sundays outside Advent and Lent, the Gloria follows, then an opening prayer called the Collect.</p>

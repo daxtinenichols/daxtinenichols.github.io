@@ -159,9 +159,13 @@ button, select { font: inherit; color: inherit; }
 .trail button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .trail button:hover { color: var(--ink); }
 .trail .sep { opacity: .5; }
+.trail .crumb { display: contents; }
+.trail .more { display: none; }
+@media (max-width: 860px) { .trail.long:not(.open) .mid { display: none; } .trail.long:not(.open) .more { display: contents; } .trail .more button { font-size: inherit; padding: 0 4px; text-decoration: none; } }
 .eyebrow { font: 500 var(--step--1) var(--font-sc); letter-spacing: .08em; color: var(--leaf-deep); display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .eyebrow .road { color: var(--fruit-deep); }
 .eyebrow .aud, .eyebrow .time { color: var(--muted); }
+.entry h2:focus:not(:focus-visible), .entry h2[tabindex="-1"]:focus { outline: none; }
 .entry h2 { margin: 0; font: 500 var(--step-3)/1.1 var(--font-display); text-wrap: balance; }
 .short { display: grid; gap: 6px; }
 .short h3 { margin: 0; color: var(--leaf-deep); }
@@ -226,14 +230,14 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
 
 /* The choice bar stays in reach while reading */
 .decide { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block: 22px 16px; background: linear-gradient(to bottom, transparent, var(--paper) 22px); }
-.decide.rest { position: static; }
+.decide.rest, .decide.open { position: static; }
 .decide .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn { border-radius: 10px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--paper); text-align: left; font-size: var(--step-0); font-weight: 500; flex: 1 1 140px; min-width: 0; }
 .btn.primary { background: var(--action); color: var(--paper); border-color: var(--action); }
 .btn small { display: block; font-size: var(--step--1); font-weight: 400; opacity: .8; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn:hover { border-color: var(--action); }
 .btn.quiet { flex: 0 0 auto; }
-.options { display: grid; gap: 6px; max-height: 46vh; overflow-y: auto; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 10px 30px rgba(40, 48, 41, .1); }
+.options { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 10px 30px rgba(40, 48, 41, .1); }
 .opt { display: grid; gap: 2px; padding: 9px 12px; border-radius: 8px; border: 1px solid transparent; background: var(--mist); cursor: pointer; text-align: left; }
 .opt:hover { border-color: var(--leaf); }
 .opt .k { font: 500 11px var(--font-sc); letter-spacing: .08em; color: var(--leaf-deep); }
@@ -243,6 +247,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
 
 /* Welcome */
 .welcome { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto; background: color-mix(in srgb, var(--paper) 80%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.card:focus { outline: none; }
 .card { width: min(100%, 580px); background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: clamp(22px, 5vw, 40px); display: grid; gap: 18px; box-shadow: 0 30px 80px rgba(40, 48, 41, .14); }
 .card .mark { width: 44px; height: 44px; }
 .card h2 { margin: 0; font: 500 var(--step-4)/1 var(--font-display); }
@@ -272,7 +277,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
   .map { height: 60svh; min-height: 360px; border-bottom: 1px solid var(--line); }
   .reader { border-left: 0; overflow: visible; }
   .legend { display: none; }
-  .hint { top: auto; left: auto; right: 16px; bottom: 16px; max-width: calc(100% - 176px); }
+  .hint { top: 10px; left: 16px; right: 16px; bottom: auto; max-width: none; text-align: center; padding: 4px 10px; }
   .aud-banner { border-radius: 16px; line-height: 1.35; }
 }
 @media (prefers-reduced-motion: reduce) { *, .node.grow .leaf, .node.grow .fruit { transition: none !important; animation: none !important; } }
@@ -330,7 +335,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
 </div>
 
 <div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
-  <div class="card">
+  <div class="card" tabindex="-1">
     <img class="mark" src="/logo-tree-mark.svg" alt="">
     <h2 id="welcome-title">Tree of Life</h2>
     <p id="welcome-text">Is there a God? Most people wonder at some point. This free site maps the big questions, from “Does God exist?” out to the full Catholic faith, one question at a time, with the strongest arguments on every side and sources you can check yourself.</p>
@@ -644,7 +649,7 @@ fan(sideKids(root), { x: 0, y: GROUND }, "rootw");
 // the ground, buds for branches still growing. A question whose own branches carry on wears its
 // leaf to one side, as real leaves grow at a branch's joints.
 {
-  const LS = 3.5, KH = .09, fruit = road.map(R => ({ x: R.x, y: R.y, r: (R === root ? 19 : 13) * .85 / KH }));
+  const LS = 3.5, KH = .09, fruit = road.map(R => ({ x: R.x, y: R.y, r: (R === root ? 19 : 13) * .62 / .048 })); // fruit at its largest, on a phone
   const side = NODES.filter(n => !onRoad.has(n.id));
   const cand = [0, .45, -.45, .9, -.9, 1.35, -1.35, 1.8, -1.8, 2.3, -2.3, Math.PI];
   // a leaf is modelled as three overlapping discs along its length (it is about 28 long, 17 wide)
@@ -712,7 +717,7 @@ for (const n of NODES) {
 
 {
   const LS = 3.5, Q = NODES.filter(n => !onRoad.has(n.id)).flatMap(n => [6, 14, 22].map(t => ({ x: n.x + Math.cos(n.la) * t * LS * n.lsc, y: n.y + Math.sin(n.la) * t * LS * n.lsc, r: 8.5 * LS * n.lsc })))
-    .concat(road.map(R => ({ x: R.x, y: R.y, r: (R === root ? 19 : 13) * .75 / .055 }))), kept = []; // fruit at its largest, on a phone
+    .concat(road.map(R => ({ x: R.x, y: R.y, r: (R === root ? 19 : 13) * .62 / .045 }))), kept = []; // fruit at its largest, on a phone
   for (const e of [...decoG.querySelectorAll(".deco")]) {
     const m = /translate\(([-\d.]+),([-\d.]+)\)/.exec(e.getAttribute("transform")), x = +m[1], y = +m[2];
     if (Q.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 14) || kept.some(k => Math.hypot(k.x - x, k.y - y) < 20)) e.remove(); else kept.push({ x, y });
@@ -748,7 +753,8 @@ function scaleNodes() {
   const zr = size().w < 600 ? .7 : .85;
   mapEl.classList.toggle("far", k < SIDE_K - .005);
   mapEl.classList.toggle("tiny", Math.min(MAX_S, SIDE_K / k) * k * 15 < 9.5); // too far out for even a lit-up name to be readable
-  for (const n of NODES) { n.s = Math.max(1, onRoad.has(n.id) ? zr / k : Math.min(MAX_S, SIDE_K / k)); const sc = `scale(${n.s.toFixed(3)})`; n.g.firstChild.setAttribute("transform", sc); n.lg.firstChild.setAttribute("transform", sc); }
+  // (golden fruit stays a touch smaller than its name's scale, so on a phone it never covers a neighbouring leaf)
+  for (const n of NODES) { const road1 = onRoad.has(n.id); n.s = Math.max(1, road1 ? zr / k : Math.min(MAX_S, SIDE_K / k)); const sc = `scale(${n.s.toFixed(3)})`; n.g.firstChild.setAttribute("transform", road1 ? `scale(${Math.max(1, (zr < .8 ? .62 : zr) / k).toFixed(3)})` : sc); n.lg.firstChild.setAttribute("transform", sc); }
   // the first question's name always stands clear of the trunk
   const rx = Math.max(root.lab.dx, 92 / root.s).toFixed(1); root.t.querySelectorAll("tspan").forEach(ts => ts.setAttribute("x", rx));
 }
@@ -828,7 +834,7 @@ function size() { const r = svg.getBoundingClientRect(); return { w: r.width, h:
 // home shows the whole tree: the round crown, the trunk and the roots
 function homeView() {
   const { w, h } = size(), inset = audience ? 64 : 12, top = -EXTENT.y0, bottom = EXTENT.y1;
-  const k = Math.max(.06, Math.min((w - 24) / (EXTENT.x1 - EXTENT.x0), (h - inset - 12) / (top + bottom)));
+  const k = Math.max(.04, Math.min((w - 24) / (EXTENT.x1 - EXTENT.x0), (h - inset - 12) / (top + bottom)));
   return { x: w / 2 - (EXTENT.x0 + EXTENT.x1) / 2 * k, y: inset + top * k, k };
 }
 function animateTo(target, ms = 700) {
@@ -930,7 +936,9 @@ function decide(n) {
   return `<div class="decide"><div class="options" id="options" hidden>${kids.map(optButton).join("")}</div><div class="row">${primary}${second}</div></div>`;
 }
 function render(n) {
-  const trail = pathTo(n).map((x, i, a) => i === a.length - 1 ? `<span>${esc(x.label)}</span>` : `<button data-go="${x.id}">${esc(x.label)}</button><span class="sep">›</span>`).join("");
+  // on phones a long path shows its first step, a "…" that opens the rest, and the last two steps
+  const path = pathTo(n), long = path.length > 4;
+  const trail = path.map((x, i, a) => (long && i === 1 ? `<span class="crumb more"><button type="button" data-more aria-label="Show the whole path">…</button><span class="sep">›</span></span>` : "") + (i === a.length - 1 ? `<span class="crumb">${esc(x.label)}</span>` : `<span class="crumb${long && i > 0 && i < a.length - 2 ? " mid" : ""}"><button data-go="${x.id}">${esc(x.label)}</button><span class="sep">›</span></span>`)).join("");
   const aud = audienceText(n), stub = n.status === "stub";
   // with an image the painting shows large; without one (or if it fails to load) a small museum label
   const A = n.art, src = A && (A.image || A.src);
@@ -938,7 +946,7 @@ function render(n) {
   const chain = n.chain?.length ? `<section class="chain"><h3>The argument in ${n.chain.length} steps</h3><ol>${n.chain.map((s, i, a) => `<li class="${!s.tag && i === a.length - 1 ? "conclusion" : ""}"><span>${s.tag ? `<span class="tag">${TAG[s.tag] || esc(s.tag)}</span>` : ""}${esc(s.text)}</span></li>`).join("")}</ol></section>` : "";
   const res = n.resources?.length ? `<section class="resources"><h3>Go deeper</h3><ul>${n.resources.map(r => `<li><span class="type">${TYPE[r.type] || esc(r.type)}</span><span>${r.url ? `<a class="title" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : `<span class="title">${esc(r.title)}</span>`}${r.by ? ` <span class="by">· ${esc(r.by)}${r.year ? `, ${esc(r.year)}` : ""}</span>` : r.year ? ` <span class="by">· ${esc(r.year)}</span>` : ""}${r.note ? `<span class="note">${esc(r.note)}</span>` : ""}</span></li>`).join("")}</ul></section>` : "";
   reader.innerHTML = `<article class="entry">
-    <div class="entry-top"><nav class="trail" aria-label="How you got here">${trail}</nav>${stub ? "" : `<a class="fullpage" href="/questions/${esc(n.id)}/" title="Read this answer on a page of its own"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>Full screen</a>`}</div>
+    <div class="entry-top"><nav class="trail${long ? " long" : ""}" aria-label="How you got here">${trail}</nav>${stub ? "" : `<a class="fullpage" href="/questions/${esc(n.id)}/" title="Read this answer on a page of its own"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>Full screen</a>`}</div>
     <div class="eyebrow">${kindLabel(n)}${stub ? "" : `<span class="time">${minutes(n)} min read</span>`}${aud ? `<span class="aud">${aud}</span>` : ""}</div>
     <h2>${esc(n.question)}</h2>
     ${stub ? `<p class="planned">This branch is still growing. ${esc(n.summary.replace(/^Planned:\s*/, "It will cover "))}</p>` : `<div class="short"><h3>The short answer</h3><p class="lede">${esc(n.summary)}</p></div>${art}<div class="body">${n.body}</div>`}
@@ -966,7 +974,10 @@ function render(n) {
 reader.addEventListener("click", e => {
   const go = e.target.closest("[data-go]");
   if (go) { select(go.dataset.go, false); if (innerWidth <= 860) reader.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-  if (e.target.closest("#not-convinced")) { const b = document.getElementById("not-convinced"), o = document.getElementById("options"); o.hidden = !o.hidden; b.setAttribute("aria-expanded", String(!o.hidden)); return; }
+  if (e.target.closest("[data-more]")) { e.target.closest(".trail").classList.add("open"); return; }
+  if (e.target.closest("#not-convinced")) { const b = document.getElementById("not-convinced"), o = document.getElementById("options"); o.hidden = !o.hidden; b.setAttribute("aria-expanded", String(!o.hidden));
+    // open, the bar stops floating and the whole list sits in the page, so every reason shows in full
+    o.closest(".decide").classList.toggle("open", !o.hidden); if (!o.hidden) o.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
   if (e.target.closest("#add-objection")) { const t = document.getElementById("suggest-text"); t.scrollIntoView({ behavior: "smooth", block: "center" }); t.focus({ preventScroll: true }); }
 });
 reader.addEventListener("submit", e => { e.preventDefault(); const t = document.getElementById("suggest-text"); document.getElementById("suggest-out").textContent = t.value.trim() ? "Thank you. Suggestions aren't saved yet in this preview." : "Write your question first."; });
@@ -1005,7 +1016,7 @@ function openWelcome() {
   const items = (back ? [[lastId, "Continue: " + byId[lastId].question, true]] : []).concat(STARTS.filter(([id]) => !back || id !== lastId));
   document.getElementById("starts").innerHTML = items.map(([id, text, cont]) => `<button class="start${cont ? " continue" : ""}" data-start="${id}">${esc(text)}</button>`).join("");
   welcome.hidden = false;
-  welcome.querySelector(".start")?.focus();
+  welcome.querySelector(".card").focus({ preventScroll: true });
 }
 function closeWelcome() { welcome.hidden = true; }
 welcome.addEventListener("click", e => {

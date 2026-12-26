@@ -346,6 +346,27 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
 .fullpage { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; margin: -6px 0; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: var(--step--1); text-decoration: none; white-space: nowrap; }
 .fullpage svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .fullpage:hover, .fullpage:focus-visible { border-color: var(--action); color: var(--action); }
+
+/* checkup fixes, 2026-12-26 */
+.hint-short { display: none; }
+@media (max-width: 860px) {
+  .map { height: 66svh; min-height: 400px; }
+  .hint-long { display: none; }
+  .hint-short { display: inline; }
+  .hint { max-width: none; white-space: nowrap; }
+}
+.map.narrow #labels text.subject { font-size: 18px; stroke-width: 6px; }
+@media (min-width: 700px) {
+  .welcome .card { width: min(100%, 680px); gap: 14px; }
+  .welcome .card p { max-width: none; }
+  .welcome .starts { grid-template-columns: 1fr 1fr; }
+  .welcome .start { padding: 10px 14px; }
+}
+@media (min-width: 1000px) {
+  .welcome .card { width: min(100%, 820px); padding: 30px 36px; }
+  .welcome .starts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .welcome .start { font-size: 16px; }
+}
 </style>
 <div class="app">
   <header class="top">
@@ -359,7 +380,7 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
   </header>
 
   <section class="map" id="map" aria-label="The thorn bush of subjects">
-    <p class="hint" id="hint">Each red berry is a subject. Tap one to zoom into its branch, then a blossom for a topic and a leaf for a question.</p>
+    <p class="hint" id="hint"><span class="hint-long">Each red berry is a subject. Tap one to zoom into its branch, then a blossom for a topic and a leaf for a question.</span><span class="hint-short">Tap a red berry to zoom in.</span></p>
     <button class="up" id="up" type="button" hidden></button>
     <svg id="svg" role="tree" aria-label="Subjects, topics and questions">
       <defs>
@@ -511,9 +532,9 @@ function applySoon() { if (!applyQueued) applyQueued = requestAnimationFrame(() 
 function apply() { fitMin(); clampView(); world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`); scaleNodes(); placeLabels(); mapEl.classList.toggle("zoomed", !!focus || view.k > homeView().k * 1.25); }
 // on a phone the home view frames the subjects and topics and lets the outermost leaves run off the edges,
 // so the names have room
-const INNER = (() => { const m = NODES.filter(n => n.kind === "subject"); return { x0: Math.min(...m.map(n => n.x)) - 115, x1: Math.max(...m.map(n => n.x)) + 115, y0: Math.min(...m.map(n => n.y)) - 150, y1: GEO.extent.y1 }; })();
+const INNER = (() => { const m = NODES.filter(n => n.kind === "subject"); return { x0: Math.max(GEO.extent.x0, Math.min(...m.map(n => n.x)) - 210), x1: Math.min(GEO.extent.x1, Math.max(...m.map(n => n.x)) + 210), y0: Math.min(...m.map(n => n.y)) - 150, y1: GEO.extent.y1 }; })();
 function homeView() {
-  const { w, h } = size(), padX = 16, padTop = 54, padBot = w < 600 ? 92 : 40, EXT = w < 600 ? INNER : GEO.extent;
+  const { w, h } = size(), padX = w < 600 ? 6 : 16, padTop = 54, padBot = w < 600 ? 92 : 40, EXT = w < 820 ? INNER : GEO.extent;
   const k = Math.max(.05, Math.min((w - padX * 2) / (EXT.x1 - EXT.x0), (h - padTop - padBot) / (EXT.y1 - EXT.y0)));
   return { x: w / 2 - (EXT.x0 + EXT.x1) / 2 * k, y: padTop + (h - padTop - padBot - (EXT.y1 - EXT.y0) * k) / 2 - EXT.y0 * k, k };
 }
@@ -607,8 +628,13 @@ function leader(n, L) {
   n.ld.setAttribute("x1", L[0].toFixed(1)); n.ld.setAttribute("y1", L[1].toFixed(1)); n.ld.setAttribute("x2", L[2].toFixed(1)); n.ld.setAttribute("y2", L[3].toFixed(1));
   n.ld.setAttribute("visibility", "visible");
 }
+// on a wide screen a few names sit a little to one side, so "Hard history" stays clear of the thick stem under it
+const NUDGE = { "hard-history": { side: "down", vi: 1, dx: 26 }, "angels-demons": { side: "up", vi: 0, dx: 24 } };
 function placeLabels() {
   const { w, h } = size(); if (!w) return;
+  // a narrow map (a small laptop with the reading panel open) gets slightly smaller subject names, so all eleven fit
+  const narrow = w >= 600 && w < 820;
+  if (mapEl.classList.contains("narrow") !== narrow) { mapEl.classList.toggle("narrow", narrow); widths = null; }
   if (!widths) measure();
   const want = wanted(), ring = n => n.kind === "subject" && n.ring === "out" ? 1 : 0, list = [...want].sort((a, b) => rank(a) - rank(b) || ring(a) - ring(b));
   const placed = [], hit = (A, B) => A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1;
@@ -678,9 +704,9 @@ function placeLabels() {
     // a question's name may slide a little up or down beside its leaf, so close leaves can stack their names;
     // every try has a cost (far from the mark costs more), and last frame's spot is kept while it still fits,
     // so names stay put while the bush moves
-    const shifts = n.kind === "question" ? [0, -12, 12, -24, 24, -38, 38, -52, 52] : n.kind === "topic" || (smallScreen() && n.kind !== "subject") ? [0, -16, 16, -30, 30, -44, 44] : n.kind === "subject" && smallScreen() ? [0, -10, 10, -20, 20, -30, 30, -40, 40] : [0];
+    const shifts = n.kind === "question" ? [0, -12, 12, -24, 24, -38, 38, -52, 52] : n.kind === "topic" || (smallScreen() && n.kind !== "subject") ? [0, -16, 16, -30, 30, -44, 44] : n.kind === "subject" ? (smallScreen() ? [0, -10, 10, -20, 20, -30, 30, -40, 40] : [0, -10, 10, -20, 20, -30, 30]) : [0];
     const cands = [];
-    const slide = n.kind === "subject" && smallScreen(); // on phones a subject name above or below its berry may slide sideways
+    const slide = n.kind === "subject"; // a subject name above or below its berry may slide sideways a little
     n.variants.forEach((_, vi) => [true, false].forEach(strict => sides.forEach((side, si2) => shifts.forEach(dy => {
       if (dy && (side === "up" || side === "down") && (!slide || Math.abs(dy) > 20)) return;
       const key = vi + side + dy;
@@ -701,6 +727,7 @@ function placeLabels() {
         x0 = side.endsWith("left") ? px - g2 - wd : px + g2; y0 = side.startsWith("up") ? py - g2 - ht : py + g2;
       }
       if ((side === "up" || side === "down") && slide) x0 += dy; else y0 += dy;
+      const nu = innerWidth > 1100 && NUDGE[n.id]; if (nu && side === nu.side) { if (vi !== nu.vi) continue; x0 += nu.dx; }
       // a name above or below its mark may slide sideways to stay on screen, as long as it still sits over the mark
       if ((side === "up" || side === "down") && n.kind !== "question") { const px = sx; const m = n.kind === "subject" ? 17 : 7; if (px < m || px > w - m) {} else if (x0 < m && px - m < wd - 8) x0 = m; else if (x0 + wd > w - m && w - m - px < wd - 8) x0 = w - m - wd; }
       const B = { x0: x0 - 3, x1: x0 + wd + 3, y0: y0 - 1, y1: y0 + ht + 1 };
@@ -729,7 +756,7 @@ function placeLabels() {
     } else {
       // a subject or topic name pushed off its mark by a crowd gets the same fine line
       const nx = Math.min(Math.max(sx, ok.B.x0 + 3), ok.B.x1 - 3), ny = Math.min(Math.max(sy, ok.B.y0 + 1), ok.B.y1 - 1), d = Math.hypot(nx - sx, ny - sy);
-      leader(n, d > s + 8 ? [sx + (nx - sx) * s / d, sy + (ny - sy) * s / d, nx, ny] : null);
+      leader(n, d > s + (smallScreen() && n.kind === "subject" ? 0 : 8) ? [sx + (nx - sx) * s / d, sy + (ny - sy) * s / d, nx, ny] : null);
     }
     setLines(n, ok.vi);
     t.classList.remove("off");
@@ -868,7 +895,8 @@ function renderHome() {
 reader.addEventListener("click", e => {
   if (e.target.closest("[data-home]")) { goHome(); return; }
   const go = e.target.closest("[data-go]");
-  if (go) { select(go.dataset.go, false); if (innerWidth <= 860) reader.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  // on a phone a question scrolls down to its answer; a subject or topic scrolls up to the bush so you see it zoom in
+  if (go) { select(go.dataset.go, false); if (innerWidth <= 860) (byId[go.dataset.go]?.kind === "question" ? reader : mapEl).scrollIntoView({ behavior: "smooth", block: "start" }); }
 });
 reader.addEventListener("submit", e => { e.preventDefault(); const t = document.getElementById("suggest-text"); document.getElementById("suggest-out").textContent = t.value.trim() ? "Thank you. Suggestions aren't saved in this preview." : "Write your question first."; });
 
@@ -915,7 +943,7 @@ function openWelcome() {
   const lastId = store("tb-last"), back = visited.size > 0 && byId[lastId];
   document.getElementById("welcome-text").textContent = back
     ? `Welcome back. You've explored ${READABLE.filter(n => visited.has(n.id)).length} of ${READABLE.length} questions so far. Pick up where you left off, or start somewhere new.`
-    : `The Tree of Life asks whether God exists. The Thorn Bush is for what comes next: the Bible, the sacraments, Mary, the saints, the early Church, prayer and the hard parts of history. Every subject is a branch you can zoom into, with honest answers and sources you can check.`;
+    : `The Tree of Life asks whether God exists. The Thorn Bush is for what comes next: the Bible, the sacraments, the Mass, Mary, the saints, prayer, what the Church teaches, angels and demons, miracles, the early Church and the hard parts of history. Every subject is a branch you can zoom into, with honest answers and sources you can check.`;
   document.getElementById("welcome-ask").textContent = back ? "Where to?" : "Start with a subject";
   const items = (back ? [[lastId, "Continue: " + byId[lastId].label, true]] : []).concat(SUBJECTS.map(s => [s.id, s.label]));
   document.getElementById("starts").innerHTML = items.map(([id, text, cont]) => `<button class="start${cont ? " continue" : ""}" data-start="${id}">${esc(text)}</button>`).join("");

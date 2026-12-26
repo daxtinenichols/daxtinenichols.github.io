@@ -156,7 +156,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
 
 /* ---------- welcome */
 .hero { padding: 40px 0 16px; display: grid; gap: 20px; }
-.hero h1 { max-width: 15em; }
+.hero h1 { max-width: 15em; text-wrap: balance; }
 .hero-art { width: 100%; max-width: 760px; height: auto; margin: 8px 0 0; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
 .choice { display: flex; flex-direction: column; gap: 10px; padding: 24px; }
@@ -287,6 +287,8 @@ footer.foot { text-align: center; color: var(--muted); font-size: 15px; padding:
 @media (min-width: 761px) {
   .sheet-back { align-items: center; padding: 24px; }
   .sheet { border-radius: 22px; padding: 12px 28px 28px; }
+  .sheet .grab { display: none; }
+  .sheet { padding-top: 24px; }
 }
 .sheet .grab { width: 44px; height: 5px; border-radius: 4px; background: #d9cdb9; margin: 0 auto 12px; }
 .sheet-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
@@ -345,3 +347,4 @@ footer.foot { text-align: center; color: var(--muted); font-size: 15px; padding:
 
 /* signed in on a tablet, the section tabs share the header with the parish name: tabs drop their icons so everything fits on one line */
 @media (min-width:761px) and (max-width:1180px){#tabs:not([hidden]) .tab{padding:0 14px;font-size:16px;white-space:nowrap}#tabs:not([hidden]) .tab svg{display:none}}
+input::placeholder, textarea::placeholder { font-style: italic; }

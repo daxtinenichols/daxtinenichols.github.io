@@ -347,8 +347,8 @@
     if (st === 0) {
       body = `<p class="eyebrow">Step 1 of 5</p><h2>Your parish</h2><p class="lede">This takes about five minutes. You can change anything later.</p>
         <div class="stack">
-          <label class="field"><span>Parish name</span><input type="text" id="w-parish" maxlength="120" value="${esc(W.parish)}" placeholder="St. Brigid Catholic Church" autocomplete="organization"></label>
-          <label class="field"><span>Town or city</span><input type="text" id="w-place" maxlength="120" value="${esc(W.place)}" placeholder="Springfield"></label>
+          <label class="field"><span>Parish name</span><input type="text" id="w-parish" maxlength="120" value="${esc(W.parish)}" placeholder="e.g. St. Brigid Catholic Church" autocomplete="organization"></label>
+          <label class="field"><span>Town or city</span><input type="text" id="w-place" maxlength="120" value="${esc(W.place)}" placeholder="e.g. Springfield"></label>
           <label class="field"><span>Your name</span><input type="text" id="w-you" maxlength="80" value="${esc(W.you)}" autocomplete="name"></label>
           <div class="grid2">
             <label class="field"><span>Your email <span class="muted">(optional)</span></span><input type="email" id="w-email" maxlength="200" value="${esc(W.email)}" autocomplete="email"></label>
@@ -748,7 +748,7 @@
     const timeOpts = [30, 45, 60, 75, 90, 120, 180].map((m) => `<option value="${m}" ${ev.minutes === m ? "selected" : ""}>${m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours`.replace(".5", "½")}</option>`).join("");
     sheet(e ? "Edit Mass or event" : "Add a Mass or event", "", `
       <div class="stack">
-        <label class="field"><span>Name</span><input type="text" id="e-title" maxlength="80" value="${esc(ev.title)}" placeholder="Sunday Mass"></label>
+        <label class="field"><span>Name</span><input type="text" id="e-title" maxlength="80" value="${esc(ev.title)}" placeholder="e.g. Sunday Mass"></label>
         <div class="grid2"><label class="field"><span>Starts at</span><input type="time" id="e-time" value="${ev.start_time}"></label>
           <label class="field"><span>Lasts about</span><select id="e-min">${timeOpts}</select></label></div>
         <div><p style="font-weight:600;margin-bottom:8px">Repeats</p>

@@ -81,6 +81,7 @@ p { margin: 0; }
 .topbar nav { display: flex; gap: 26px; font-size: 1rem; }
 .topbar nav a { color: var(--muted); text-decoration: none; }
 .topbar nav a:hover { color: var(--ink); }
+input::placeholder, textarea::placeholder { font-style: italic; }
 
 /* hero: the live page */
 .hero { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 64px; align-items: center; padding-block: 40px 88px; }
@@ -326,7 +327,8 @@ details.church[open] { border-color: transparent; }
 }
 @media (max-width: 560px) {
   .wrap { padding-inline: 16px; }
-  .topbar nav { display: none; }
+  .topbar { flex-wrap: wrap; row-gap: 8px; padding-block: 16px 12px; }
+  .topbar nav { width: 100%; gap: 20px; font-size: .95rem; }
   .brand { font-size: 1.15rem; }
   .two { grid-template-columns: 1fr; }
   .section { padding-block: 60px; }
@@ -361,7 +363,7 @@ details.church[open] { border-color: transparent; }
       <form class="try" id="try" onsubmit="return false">
         <label for="try-name">Start with your parish's name</label>
         <div class="try-row">
-          <input id="try-name" type="text" placeholder="St. John the Baptist" autocomplete="off">
+          <input id="try-name" type="text" placeholder="e.g. St. John the Baptist" autocomplete="off">
           <button type="submit" class="btn btn-primary" id="try-go">Start my site</button>
         </div>
       </form>
@@ -412,14 +414,14 @@ details.church[open] { border-color: transparent; }
         <details class="step">
           <summary><span class="num">2</span><span class="sum-text"><b>Your parish</b><span>Name, welcome, photo and notices</span></span><svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 8l5 5 5-5"/></svg></summary>
           <div class="step-body">
-            <label class="field">Parish name<input type="text" name="name" placeholder="St. Brigid Catholic Church"></label>
-            <label class="field">Town or area <small>For a parish with several churches, name the area, like "Walton, Delhi and Downsville".</small><input type="text" name="city" placeholder="Springfield"></label>
-            <label class="field">Diocese <small>(optional)</small><input type="text" name="diocese" placeholder="Diocese of Springfield"></label>
+            <label class="field">Parish name<input type="text" name="name" placeholder="e.g. St. Brigid Catholic Church"></label>
+            <label class="field">Town or area <small>For a parish with several churches, name the area, like "Walton, Delhi and Downsville".</small><input type="text" name="city" placeholder="e.g. Springfield"></label>
+            <label class="field">Diocese <small>(optional)</small><input type="text" name="diocese" placeholder="e.g. Diocese of Springfield"></label>
             <label class="field">A few words of welcome <small>Two or three warm sentences are plenty.</small><textarea name="welcome" placeholder="Whether you're a lifelong Catholic, returning after years away, or just curious, you're welcome here."></textarea></label>
             <div class="field"><b>Main photo <span class="hint">(optional: the church outside or inside)</span></b>
               <div data-photo-slot="heroPhoto"></div>
             </div>
-            <label class="field">Notice at the top <small>(optional) A short line in a band above everything, like "Christmas Mass times are posted below."</small><input type="text" name="announcement" placeholder="Holy Week schedule: see Mass times"></label>
+            <label class="field">Notice at the top <small>(optional) A short line in a band above everything, like "Christmas Mass times are posted below."</small><input type="text" name="announcement" placeholder="e.g. Holy Week schedule: see Mass times"></label>
             <label class="field">Link for the notice <small>(optional)</small><input type="url" name="announcementLink" placeholder="https://"></label>
           </div>
         </details>
@@ -443,10 +445,10 @@ details.church[open] { border-color: transparent; }
           <summary><span class="num">4</span><span class="sum-text"><b>Contact and links</b><span>Office, giving, bulletin, livestream</span></span><svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 8l5 5 5-5"/></svg></summary>
           <div class="step-body">
             <div class="two">
-              <label class="field">Phone<input type="tel" name="phone" placeholder="(217) 555-0142"></label>
-              <label class="field">Email<input type="email" name="email" placeholder="office@stbrigid.org"></label>
+              <label class="field">Phone<input type="tel" name="phone" placeholder="e.g. (217) 555-0142"></label>
+              <label class="field">Email<input type="email" name="email" placeholder="e.g. office@stbrigid.org"></label>
             </div>
-            <label class="field">Office hours<input type="text" name="officeHours" placeholder="Monday to Friday, 9 am to 4 pm"></label>
+            <label class="field">Office hours<input type="text" name="officeHours" placeholder="e.g. Monday to Friday, 9 am to 4 pm"></label>
             <label class="field">Bulletin link <small>Where your weekly bulletin lives online.</small><input type="url" name="bulletin" placeholder="https://"></label>
             <label class="field">Online giving link<input type="url" name="giving" placeholder="https://"></label>
             <label class="field">Livestream link<input type="url" name="livestream" placeholder="https://youtube.com/…"></label>
@@ -471,7 +473,7 @@ details.church[open] { border-color: transparent; }
           <div class="step-body">
             <div class="field"><b>Upcoming events</b><div class="rows" data-list="events" data-spec="events"></div></div>
             <div class="field"><b>Photo gallery <span class="hint">(up to 6)</span></b><div data-photo-slot="gallery" data-multi="1"></div></div>
-            <label class="field">Story heading <small>(optional)</small><input type="text" name="aboutTitle" placeholder="Our story"></label>
+            <label class="field">Story heading <small>(optional)</small><input type="text" name="aboutTitle" placeholder="e.g. Our story"></label>
             <label class="field">Your parish's story <small>(optional) A little history, your patron saint, what parish life is like. Leave a blank line between paragraphs.</small><textarea name="aboutText" placeholder="St. Brigid's was built by Irish farm families in 1889…"></textarea></label>
           </div>
         </details>
@@ -652,13 +654,13 @@ details.church[open] { border-color: transparent; }
   const SHORT_DAY = { "Saturday vigil": "Sat", "Sunday": "Sun" };
 
   const LISTS = {
-    masses: { add: "Add a Mass", fields: [{ k: "day", type: "select", options: DAYS, label: "Day" }, { k: "time", ph: "9:00 am", label: "Time" }, { k: "note", ph: "Note, e.g. Spanish (optional)", wide: true, label: "Note" }] },
-    confessions: { add: "Add a time", fields: [{ k: "day", type: "select", options: DAYS, label: "Day" }, { k: "time", ph: "3:30 to 4:30 pm", label: "Time" }, { k: "note", ph: "Note (optional)", wide: true, label: "Note" }] },
-    devotions: { add: "Add a devotion", fields: [{ k: "name", ph: "Eucharistic Adoration", label: "Name" }, { k: "when", ph: "Fridays, 3 to 6 pm", label: "When" }] },
-    staff: { add: "Add a person", fields: [{ k: "name", ph: "Fr. Thomas Reyes", label: "Name" }, { k: "role", ph: "Pastor", label: "Role" }] },
-    sacraments: { add: "Add an item", fields: [{ k: "title", ph: "Baptism", wide: true, label: "Title" }, { k: "text", type: "textarea", ph: "How to ask, who to call", wide: true, label: "Details" }] },
-    ministries: { add: "Add a group", fields: [{ k: "title", ph: "Choir", wide: true, label: "Group" }, { k: "text", type: "textarea", ph: "When it meets and who to ask (optional)", wide: true, label: "Details" }] },
-    events: { add: "Add an event", fields: [{ k: "title", ph: "Parish picnic", label: "Event" }, { k: "when", ph: "Sunday, June 14, after the 10:30", label: "When" }, { k: "text", type: "textarea", ph: "A sentence or two (optional)", wide: true, label: "Details" }] },
+    masses: { add: "Add a Mass", fields: [{ k: "day", type: "select", options: DAYS, label: "Day" }, { k: "time", ph: "e.g. 9:00 am", label: "Time" }, { k: "note", ph: "Note, e.g. Spanish (optional)", wide: true, label: "Note" }] },
+    confessions: { add: "Add a time", fields: [{ k: "day", type: "select", options: DAYS, label: "Day" }, { k: "time", ph: "e.g. 3:30 to 4:30 pm", label: "Time" }, { k: "note", ph: "Note (optional)", wide: true, label: "Note" }] },
+    devotions: { add: "Add a devotion", fields: [{ k: "name", ph: "e.g. Eucharistic Adoration", label: "Name" }, { k: "when", ph: "e.g. Fridays, 3 to 6 pm", label: "When" }] },
+    staff: { add: "Add a person", fields: [{ k: "name", ph: "e.g. Fr. Thomas Reyes", label: "Name" }, { k: "role", ph: "e.g. Pastor", label: "Role" }] },
+    sacraments: { add: "Add an item", fields: [{ k: "title", ph: "e.g. Baptism", wide: true, label: "Title" }, { k: "text", type: "textarea", ph: "How to ask, who to call", wide: true, label: "Details" }] },
+    ministries: { add: "Add a group", fields: [{ k: "title", ph: "e.g. Choir", wide: true, label: "Group" }, { k: "text", type: "textarea", ph: "When it meets and who to ask (optional)", wide: true, label: "Details" }] },
+    events: { add: "Add an event", fields: [{ k: "title", ph: "e.g. Parish picnic", label: "Event" }, { k: "when", ph: "e.g. Sunday, June 14, after the 10:30", label: "When" }, { k: "text", type: "textarea", ph: "A sentence or two (optional)", wide: true, label: "Details" }] },
   };
 
   // The sections a page can show, in their default order. Custom sections are added by the user.
@@ -990,15 +992,15 @@ details.church[open] { border-color: transparent; }
       <summary><span class="ch-n">${ICON.church}</span><span class="sum-text"><b>${esc(churchTitle(c, i))}</b><span>${esc(churchSub(c))}</span></span>${ICON.chev}</summary>
       <div class="church-body">
         <div class="two">
-          <label class="field"><span class="lt">Church name ${many ? "" : "<small>(optional)</small>"}</span><input type="text" data-p="${p}.name" value="${esc(c.name)}" placeholder="${many ? "St. Joseph Church" : "Same as the parish"}"></label>
-          <label class="field"><span class="lt">Town <small>(optional)</small></span><input type="text" data-p="${p}.town" value="${esc(c.town)}" placeholder="Riverton"></label>
+          <label class="field"><span class="lt">Church name ${many ? "" : "<small>(optional)</small>"}</span><input type="text" data-p="${p}.name" value="${esc(c.name)}" placeholder="${many ? "e.g. St. Joseph Church" : "Same as the parish"}"></label>
+          <label class="field"><span class="lt">Town <small>(optional)</small></span><input type="text" data-p="${p}.town" value="${esc(c.town)}" placeholder="e.g. Riverton"></label>
         </div>
-        <label class="field"><span class="lt">Street address <small style="display:block;margin-top:2px">Used for the map and directions.</small></span><input type="text" data-p="${p}.address" value="${esc(c.address)}" placeholder="215 Elm Street, Springfield, IL 62701"></label>
+        <label class="field"><span class="lt">Street address <small style="display:block;margin-top:2px">Used for the map and directions.</small></span><input type="text" data-p="${p}.address" value="${esc(c.address)}" placeholder="e.g. 215 Elm Street, Springfield, IL 62701"></label>
         <label class="toggle"><input type="checkbox" data-p="${p}.showMap"${c.showMap ? " checked" : ""}><span><b>Show a map</b><span>A small Google map of this address, with a directions button.</span></span></label>
         <div class="field"><b>Masses</b><div class="rows">${listHTML(p + ".masses", "masses")}</div></div>
         <div class="field"><b>Confession</b><div class="rows">${listHTML(p + ".confessions", "confessions")}</div></div>
         <div class="field"><b>Adoration and devotions <span class="hint">(optional)</span></b><div class="rows">${listHTML(p + ".devotions", "devotions")}</div></div>
-        <label class="field"><span class="lt">Note for this church <small>(optional)</small></span><input type="text" data-p="${p}.note" value="${esc(c.note)}" placeholder="Summer: no 8 am Mass in July and August"></label>
+        <label class="field"><span class="lt">Note for this church <small>(optional)</small></span><input type="text" data-p="${p}.note" value="${esc(c.note)}" placeholder="e.g. Summer: no 8 am Mass in July and August"></label>
         <label class="field"><span class="lt">Parking and access <small>(optional)</small></span><textarea data-p="${p}.parking" placeholder="Free parking behind the church. Step-free entrance on the side door.">${esc(c.parking)}</textarea></label>
         ${many ? `<div class="field"><b>Photo of this church <span class="hint">(optional; shown on its card)</span></b><div data-photo-slot="${p}.photo"></div></div>` : ""}
         ${many ? `<div class="church-foot"><button type="button" class="link-btn" data-rm-church="${i}">Remove this church</button></div>` : ""}
