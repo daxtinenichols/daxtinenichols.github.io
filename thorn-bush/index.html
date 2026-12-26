@@ -373,6 +373,8 @@ h3 { margin: 0 0 12px; font: 500 var(--step--1) var(--font-sc); letter-spacing: 
 .map.small #labels text.subject { font-size: 12.5px; stroke-width: 4.5px; }
 .map.small #labels text.topic { font-size: 15px; }
 .map.small #labels text.question { font-size: 13.5px; stroke-width: 4px; }
+/* a tap leaves no ring on a berry, blossom or leaf; keyboard users still get the green ring on its hit circle */
+.node:focus, #svg:focus { outline: none; }
 </style>
 <div class="app">
   <header class="top">
