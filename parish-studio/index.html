@@ -1170,8 +1170,24 @@ details.church[open] { border-color: transparent; }
   }
   function swap(f, html) {
     const y = f.contentWindow ? f.contentWindow.scrollY : 0;
-    f.onload = () => { try { f.contentWindow.scrollTo(0, y); } catch (e) {} };
+    f.onload = () => { try { f.contentWindow.scrollTo(0, y); if (f === frame) passWheel(f); } catch (e) {} };
     f.srcdoc = html;
+  }
+  // The preview sits beside the form, so the mouse often rests on it. The wheel
+  // scrolls the preview while it can; once the preview is at its top or bottom,
+  // the wheel moves the Studio page right away instead of doing nothing.
+  function passWheel(f) {
+    const w = f.contentWindow;
+    w.addEventListener("wheel", e => {
+      if (e.ctrlKey || !e.deltaY) return;
+      const el = w.document.scrollingElement || w.document.documentElement;
+      const down = e.deltaY > 0;
+      const room = down ? el.scrollHeight - el.clientHeight - el.scrollTop : el.scrollTop;
+      if (room > 1) return;
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+      window.scrollBy({ top: e.deltaY * unit, behavior: "instant" });
+    }, { passive: false });
   }
   function changed() { save(); refresh(); queueThumbs(); }
 
