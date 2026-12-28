@@ -1153,7 +1153,7 @@
     async "email-links"(el) {
       const ids = el.dataset.id ? [el.dataset.id] : [];
       await act(el, () => rpc("sched_email_links", { p_key: S.key, p_people: ids }), (n) => {
-        toast(n ? `Sending ${plural(n, "email")} now.${n > 80 ? " The free plan sends about 95 a day, so the rest go out tomorrow." : ""}` : ids.length ? "Already sent today." : "Everyone with an email address has already signed in or had their link today.");
+        toast(n ? `Sending ${plural(n, "email")} now.${n > 30 ? " A long list goes out over two or three days, and urgent emails like cover requests always go first." : ""}` : ids.length ? "Already sent today." : "Everyone with an email address has already signed in or had their link today.");
       });
     },
     async install() {
