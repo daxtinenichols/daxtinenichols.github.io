@@ -415,10 +415,7 @@
               <textarea id="w-churches" placeholder="St. John the Baptist, Walton\nSt. Mary, Downsville\nSt. Patrick, Hancock">${esc(W.churches)}</textarea>
               <small class="muted">For a parish with mission churches, or a priest who looks after several parishes. Everyone gets one link and one schedule.</small></label></div>
           <label class="field"><span>Your name</span><input type="text" id="w-you" maxlength="80" value="${esc(W.you)}" autocomplete="name"></label>
-          <div class="grid2">
-            <label class="field"><span>Your email <span class="muted">(optional)</span></span><input type="email" id="w-email" maxlength="200" value="${esc(W.email)}" autocomplete="email"></label>
-            <label class="field"><span>Your mobile <span class="muted">(optional)</span></span><input type="tel" id="w-phone" maxlength="40" value="${esc(W.phone)}" autocomplete="tel"></label>
-          </div>
+          <label class="field"><span>Your email <span class="muted">(optional)</span></span><input type="email" id="w-email" maxlength="200" value="${esc(W.email)}" autocomplete="email"></label>
         </div>
         <div class="wiz-nav"><button class="btn quiet" type="button" data-act="home">Cancel</button><button class="btn primary" type="button" data-act="wiz-next">Next</button></div>`;
     } else if (st === 1) {
@@ -440,7 +437,7 @@
         <div class="wiz-nav"><span></span><button class="btn primary" type="button" data-act="wiz-next">${evs.length ? "Next" : "Skip for now"}</button></div>`;
     } else if (st === 3) {
       const ppl = D.people.filter((p) => p.id !== D.me.id);
-      body = `<p class="eyebrow">Step 4 of 5</p><h2>Add your volunteers</h2><p class="lede">Type or paste names, one per line. Add an email or mobile number after a comma if you have it.</p>
+      body = `<p class="eyebrow">Step 4 of 5</p><h2>Add your volunteers</h2><p class="lede">Type or paste names, one per line. Add an email after a comma if you have it, and a mobile number too if you'd like to text them yourself.</p>
         ${addPeopleForm()}
         ${ppl.length ? `<div class="section-head"><h3>${plural(ppl.length, "person", "people")} so far</h3><span class="muted small">Tap a name to change their ministries</span></div><div class="card flush">${ppl.map(personRow).join("")}</div>` : ""}
         <div class="wiz-nav"><button class="btn quiet" type="button" data-act="wiz-back">Back</button><button class="btn primary" type="button" data-act="wiz-next">${ppl.length ? "Next" : "Skip for now"}</button></div>`;
@@ -461,7 +458,7 @@
   }
   function readWizard0() {
     W.parish = $("#w-parish").value.trim(); W.place = $("#w-place").value.trim(); W.you = $("#w-you").value.trim();
-    W.email = $("#w-email").value.trim(); W.phone = $("#w-phone").value.trim();
+    W.email = $("#w-email").value.trim(); W.phone = "";
     W.churches = $("#w-churches").value;
   }
   const wizChurches = () => (W.several ? [...new Set(W.churches.split(/\n+/).map((x) => x.trim().slice(0, 80)).filter(Boolean))] : []);
@@ -756,7 +753,8 @@
       <div class="stack">
         <label class="field"><span>Name</span><input type="text" id="p-name" maxlength="80" value="${esc(p.name)}"></label>
         <div class="grid2"><label class="field"><span>Email</span><input type="email" id="p-email" maxlength="200" value="${esc(p.email || "")}"></label>
-          <label class="field"><span>Mobile</span><input type="tel" id="p-phone" maxlength="40" value="${esc(p.phone || "")}"></label></div>
+          <label class="field"><span>Mobile <span class="muted">(optional)</span></span><input type="tel" id="p-phone" maxlength="40" value="${esc(p.phone || "")}"></label></div>
+        <p class="muted small" style="margin-top:-6px">A mobile number lets you text them from your own phone with one tap. The scheduler never sends texts by itself.</p>
         <div><p style="font-weight:600;margin-bottom:8px">Ministries</p><div class="chips" id="p-roles">${D.roles.map((r) => `<button class="chip" type="button" data-act="chip" data-role="${r.id}" aria-pressed="${p.roles.includes(r.id)}">${esc(r.name)}</button>`).join("")}</div></div>
         ${churchChips("p-churches", p.churches)}
         ${isMe ? "" : `<label class="check"><input type="checkbox" id="p-coord" ${p.is_coordinator ? "checked" : ""}> Coordinator (can change the schedule and people)</label>`}
@@ -933,7 +931,8 @@
       <div class="stack">
         <label class="field"><span>Your name</span><input type="text" id="m-name" maxlength="80" value="${esc(me.name)}"></label>
         <div class="grid2"><label class="field"><span>Email</span><input type="email" id="m-email" maxlength="200" value="${esc(me.email || "")}"></label>
-          <label class="field"><span>Mobile</span><input type="tel" id="m-phone" maxlength="40" value="${esc(me.phone || "")}"></label></div>
+          <label class="field"><span>Mobile <span class="muted">(optional)</span></span><input type="tel" id="m-phone" maxlength="40" value="${esc(me.phone || "")}"></label></div>
+        <p class="muted small" style="margin-top:-6px">Only so your coordinator can text you. The scheduler never sends texts by itself.</p>
         <label class="check"><input type="checkbox" id="m-ne" ${me.notify_email ? "checked" : ""}> Email me when someone needs cover or puts me on the schedule</label>
         <p class="muted small">${D.email ? "Emails need an email address above." : "Automatic emails are coming soon. Until then, requests show up here whenever you open the scheduler."} Only coordinators can see your email and number.</p>
         <div><button class="btn primary" type="button" data-act="save-me">Save</button></div>
